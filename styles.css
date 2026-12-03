@@ -168,6 +168,12 @@ button:active {
   transform: scale(.97);
 }
 
+button:disabled {
+  opacity: .4;
+  cursor: default;
+  transform: none;
+}
+
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
@@ -904,12 +910,25 @@ textarea {
   position: relative;
 }
 
+.hl-edit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.hl-order-acts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .hl-edit-grid {
   display: grid;
   grid-template-columns: auto 1.2fr 1.2fr 1fr 1fr;
   gap: 8px 10px;
   align-items: end;
-  padding-right: 34px;
 }
 
 .hl-thumb {

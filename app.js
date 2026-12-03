@@ -716,7 +716,17 @@
     box.innerHTML = S.highlights
       .map((h, idx) => {
         const fb = initials(h.name || h.place || 'Stop');
+        const isFirst = idx === 0;
+        const isLast = idx === S.highlights.length - 1;
         return `<div class="hl-edit-card">
+          <div class="hl-edit-head">
+            <span class="badge blue">Stop #${idx + 1}</span>
+            <div class="hl-order-acts">
+              <button type="button" class="sm-btn" data-hmove="${idx}:-1" title="Move up"${isFirst ? ' disabled' : ''}>&uarr;</button>
+              <button type="button" class="sm-btn" data-hmove="${idx}:1" title="Move down"${isLast ? ' disabled' : ''}>&darr;</button>
+              <button type="button" class="x" data-dh="${idx}" aria-label="Remove highlight">×</button>
+            </div>
+          </div>
           <div class="hl-edit-grid">
             <div class="hl-thumb">${h.photo ? `<img src="${esc(h.photo)}" alt="">` : esc(fb)}</div>
             <label class="f">Location name<input data-h="${idx}" data-k="name" value="${esc(h.name)}" placeholder="e.g. Tirumala Temple"></label>
@@ -732,7 +742,6 @@
               <input type="file" accept="image/*" data-hfile="${idx}" hidden>
             </div>
           </div>
-          <button type="button" class="x hl-del" data-dh="${idx}" aria-label="Remove highlight">×</button>
         </div>`;
       })
       .join('');
@@ -1382,6 +1391,19 @@
       if (pickingHighlightIdx === Number(d.dh)) setPickMode(null);
       S.highlights.splice(d.dh, 1);
       rows(true);
+    }
+    if (d.hmove != null) {
+      const [idxStr, deltaStr] = d.hmove.split(':');
+      const idx = Number(idxStr);
+      const targetIdx = idx + Number(deltaStr);
+      if (idx >= 0 && targetIdx >= 0 && targetIdx < S.highlights.length) {
+        const tmp = S.highlights[idx];
+        S.highlights[idx] = S.highlights[targetIdx];
+        S.highlights[targetIdx] = tmp;
+        if (pickingHighlightIdx === idx) setPickMode(targetIdx);
+        else if (pickingHighlightIdx === targetIdx) setPickMode(idx);
+        rows(true);
+      }
     }
     if (d.hfind != null) {
       geocodeHighlight(Number(d.hfind));
