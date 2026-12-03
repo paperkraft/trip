@@ -89,6 +89,7 @@
     endDate: t.endDate || '',
     route: t.route || '',
     notes: t.notes || '',
+    returnMode: t.returnMode || 'auto',
     target: t.target ?? 0,
     members: Array.isArray(t.members) ? t.members.map(m => ({ ...m })) : [],
     exp: Array.isArray(t.exp) ? t.exp.map(e => ({ ...e })) : [],
@@ -113,6 +114,7 @@
           lng: h.lng === '' || h.lng == null ? '' : Number(h.lng),
           photo: h.photo || '',
           note: h.note || '',
+          travelMode: h.travelMode || 'auto',
         }))
       : [],
   });
@@ -201,8 +203,8 @@
   let ticketFilter = 'all';
   let pickingHighlightIdx = null;
   const mapState = {
-    ov: { map: null, layer: null, markers: [], step: 0, showAll: false },
-    info: { map: null, layer: null, markers: [], step: 0, showAll: false },
+    ov: { map: null, routeLayer: null, markerLayer: null, markers: [], step: 0, showAll: false, token: 0 },
+    info: { map: null, routeLayer: null, markerLayer: null, markers: [], step: 0, showAll: false, token: 0 },
   };
   let PIN = isAdminRoute ? (localStorage.getItem('trip-pin') || '') : '';
 
@@ -286,6 +288,7 @@
     $('adde').hidden = !canEdit;
     $('addt').hidden = !canEdit;
     $('addh').hidden = !canEdit;
+    $('hlReturnBar').hidden = !canEdit;
     $('highlightEditorList').hidden = !canEdit;
     $('rst').hidden = !canEdit;
     $('deltrip').hidden = !canEdit || STORE.trips.length <= 1;
@@ -331,6 +334,7 @@
     $('target').value = S.target ?? 0;
     $('troute').value = S.route || '';
     $('tnotes').value = S.notes || '';
+    $('tripReturnMode').value = S.returnMode || 'auto';
   }
 
   const save = (markDirty = true) => {
@@ -510,6 +514,209 @@
     box.classList.add('picking');
   }
 
+  // Indian Railways major junction network for realistic rail corridors
+  const RAIL_NODES = {
+    KOP: { n: 'Kolhapur', p: [16.7028, 74.2435] },
+    MRJ: { n: 'Miraj Jn', p: [16.8273, 74.6517] },
+    BGM: { n: 'Belagavi', p: [15.8497, 74.5053] },
+    DWR: { n: 'Dharwad', p: [15.4518, 75.004] },
+    UBL: { n: 'Hubballi Jn', p: [15.3458, 75.1489] },
+    GDG: { n: 'Gadag Jn', p: [15.432, 75.638] },
+    HPT: { n: 'Hosapete Jn', p: [15.2689, 76.3909] },
+    BAY: { n: 'Ballari Jn', p: [15.1394, 76.9214] },
+    GTL: { n: 'Guntakal Jn', p: [15.1667, 77.3667] },
+    GY: { n: 'Gooty Jn', p: [15.119, 77.637] },
+    HX: { n: 'Kadapa', p: [14.4673, 78.8242] },
+    RU: { n: 'Renigunta Jn', p: [13.6366, 79.5122] },
+    TPTY: { n: 'Tirupati', p: [13.6288, 79.4239] },
+    NDL: { n: 'Nandyal', p: [15.4786, 78.4836] },
+    GNT: { n: 'Guntur Jn', p: [16.3067, 80.4365] },
+    BZA: { n: 'Vijayawada Jn', p: [16.5186, 80.6199] },
+    GDR: { n: 'Gudur Jn', p: [14.1487, 79.8505] },
+    NLR: { n: 'Nellore', p: [14.4426, 79.9865] },
+    OGL: { n: 'Ongole', p: [15.5057, 80.0499] },
+    RJY: { n: 'Rajahmundry', p: [16.9891, 81.784] },
+    VSKP: { n: 'Visakhapatnam Jn', p: [17.7219, 83.2896] },
+    VZM: { n: 'Vizianagaram Jn', p: [18.1167, 83.4] },
+    BAM: { n: 'Brahmapur', p: [19.3149, 84.7941] },
+    KUR: { n: 'Khurda Road Jn', p: [20.153, 85.7069] },
+    BBS: { n: 'Bhubaneswar', p: [20.2669, 85.8434] },
+    PURI: { n: 'Puri', p: [19.8077, 85.839] },
+    PUNE: { n: 'Pune Jn', p: [18.5289, 73.8744] },
+    CSMT: { n: 'Mumbai CSMT', p: [18.9398, 72.8355] },
+    SUR: { n: 'Solapur Jn', p: [17.6599, 75.9064] },
+    SC: { n: 'Secunderabad Jn', p: [17.4344, 78.5013] },
+    SBC: { n: 'Bengaluru SBC', p: [12.9781, 77.5697] },
+    MAS: { n: 'Chennai Central', p: [13.0827, 80.2755] },
+    NGP: { n: 'Nagpur Jn', p: [21.1525, 79.0882] },
+    BPL: { n: 'Bhopal Jn', p: [23.2689, 77.4126] },
+    NDLS: { n: 'New Delhi', p: [28.6429, 77.2191] },
+    HWH: { n: 'Howrah Jn', p: [22.5839, 88.3426] },
+    ADI: { n: 'Ahmedabad Jn', p: [23.0268, 72.6009] },
+  };
+
+  const RAIL_EDGES = [
+    ['KOP', 'MRJ'], ['MRJ', 'PUNE'], ['PUNE', 'CSMT'], ['PUNE', 'SUR'], ['SUR', 'GTL'], ['SUR', 'SC'],
+    ['MRJ', 'BGM'], ['BGM', 'DWR'], ['DWR', 'UBL'], ['UBL', 'SBC'], ['UBL', 'GDG'], ['GDG', 'HPT'],
+    ['HPT', 'BAY'], ['BAY', 'GTL'], ['GTL', 'SBC'], ['GTL', 'SC'], ['GTL', 'GY'], ['GY', 'HX'],
+    ['HX', 'RU'], ['RU', 'TPTY'], ['TPTY', 'MAS'], ['RU', 'GDR'], ['GDR', 'MAS'], ['GDR', 'NLR'],
+    ['NLR', 'OGL'], ['OGL', 'BZA'], ['GTL', 'NDL'], ['NDL', 'GNT'], ['GNT', 'BZA'], ['SC', 'BZA'],
+    ['BZA', 'RJY'], ['RJY', 'VSKP'], ['VSKP', 'VZM'], ['VZM', 'BAM'], ['BAM', 'KUR'], ['KUR', 'PURI'],
+    ['KUR', 'BBS'], ['BBS', 'HWH'], ['CSMT', 'ADI'], ['ADI', 'NDLS'], ['CSMT', 'NGP'], ['NGP', 'BPL'],
+    ['BPL', 'NDLS'], ['SC', 'NGP'], ['NGP', 'HWH'], ['NGP', 'BZA'],
+  ];
+
+  const ROAD_CACHE_KEY = 'sv-trips-road-cache-v1';
+  const roadMemCache = new Map();
+  const roadInflight = new Map();
+  try {
+    const savedRoads = JSON.parse(localStorage.getItem(ROAD_CACHE_KEY) || '{}');
+    Object.entries(savedRoads).forEach(([k, v]) => {
+      if (Array.isArray(v) && v.length >= 2) roadMemCache.set(k, v);
+    });
+  } catch (e) {}
+
+  function persistRoadCache() {
+    try {
+      const obj = {};
+      const entries = [...roadMemCache.entries()].slice(-50);
+      entries.forEach(([k, v]) => { obj[k] = v; });
+      localStorage.setItem(ROAD_CACHE_KEY, JSON.stringify(obj));
+    } catch (e) {}
+  }
+
+  function haversineKm(a, b) {
+    const rad = Math.PI / 180;
+    const dLat = (b[0] - a[0]) * rad;
+    const dLng = (b[1] - a[1]) * rad;
+    const s = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLng / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+  }
+
+  function nearestRailNode(pt) {
+    let best = null;
+    let bestKm = Infinity;
+    for (const [code, node] of Object.entries(RAIL_NODES)) {
+      const km = haversineKm(pt, node.p);
+      if (km < bestKm) {
+        bestKm = km;
+        best = code;
+      }
+    }
+    return { code: best, km: bestKm };
+  }
+
+  function buildTrainCorridor(a, b) {
+    const start = nearestRailNode(a);
+    const end = nearestRailNode(b);
+    if (!start.code || !end.code || start.km > 180 || end.km > 180 || start.code === end.code) {
+      return { pts: [a, b], viaNodes: [] };
+    }
+
+    const adj = {};
+    RAIL_EDGES.forEach(([u, v]) => {
+      const w = haversineKm(RAIL_NODES[u].p, RAIL_NODES[v].p);
+      (adj[u] = adj[u] || []).push([v, w]);
+      (adj[v] = adj[v] || []).push([u, w]);
+    });
+
+    const dist = {};
+    const prev = {};
+    const visited = new Set();
+    Object.keys(RAIL_NODES).forEach(k => { dist[k] = Infinity; });
+    dist[start.code] = 0;
+
+    while (true) {
+      let u = null;
+      let best = Infinity;
+      for (const k of Object.keys(RAIL_NODES)) {
+        if (!visited.has(k) && dist[k] < best) {
+          best = dist[k];
+          u = k;
+        }
+      }
+      if (!u || u === end.code) break;
+      visited.add(u);
+      for (const [v, w] of (adj[u] || [])) {
+        if (dist[u] + w < dist[v]) {
+          dist[v] = dist[u] + w;
+          prev[v] = u;
+        }
+      }
+    }
+
+    if (dist[end.code] === Infinity) return { pts: [a, b], viaNodes: [] };
+
+    const chain = [];
+    let curCode = end.code;
+    while (curCode) {
+      chain.unshift(curCode);
+      curCode = prev[curCode];
+    }
+
+    const pts = [];
+    if (start.km > 2) pts.push(a);
+    chain.forEach(c => pts.push(RAIL_NODES[c].p));
+    if (end.km > 2) pts.push(b);
+
+    const viaNodes = chain.slice(1, -1).map(c => RAIL_NODES[c]);
+    return { pts, viaNodes };
+  }
+
+  function inferLegMode(fromH, toH) {
+    if (fromH.travelMode && fromH.travelMode !== 'auto') return fromH.travelMode;
+    const km = haversineKm([Number(fromH.lat), Number(fromH.lng)], [Number(toH.lat), Number(toH.lng)]);
+    const stRe = /\b(railway|rail|jn|junction|station|terminus|st\.?)\b/i;
+    const bothRail = stRe.test(`${fromH.name} ${fromH.place}`) && stRe.test(`${toH.name} ${toH.place}`);
+    if (km > 300 || (bothRail && km > 120)) return 'train';
+    return 'road';
+  }
+
+  function inferReturnMode(S, valid) {
+    const rm = S.returnMode || 'auto';
+    if (rm === 'none') return null;
+    if (rm === 'train' || rm === 'road') return rm;
+    if (valid.length < 3) return null;
+    const first = valid[0].h;
+    const last = valid[valid.length - 1].h;
+    const km = haversineKm([Number(first.lat), Number(first.lng)], [Number(last.lat), Number(last.lng)]);
+    if (km <= 250) return null;
+    const routeTxt = String(S.route || '').toLowerCase();
+    const firstWord = String(first.name || first.place || '').trim().split(/[\s,]+/)[0].toLowerCase();
+    const loopsInRoute = firstWord && routeTxt.endsWith(firstWord);
+    const hasReturnTicket = (S.tickets || []).some(t =>
+      firstWord && String(t.to || t.title || '').toLowerCase().includes(firstWord)
+    );
+    return (loopsInRoute || hasReturnTicket) ? 'train' : null;
+  }
+
+  function roadKey(a, b) {
+    return `${a[0].toFixed(4)},${a[1].toFixed(4)}>${b[0].toFixed(4)},${b[1].toFixed(4)}`;
+  }
+
+  function fetchRoadRoute(a, b) {
+    const k = roadKey(a, b);
+    if (roadMemCache.has(k)) return Promise.resolve(roadMemCache.get(k));
+    if (roadInflight.has(k)) return roadInflight.get(k);
+    const url = `https://router.project-osrm.org/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=simplified&geometries=geojson`;
+    const p = fetch(url)
+      .then(r => r.json())
+      .then(j => {
+        const coords = j && j.routes && j.routes[0] && j.routes[0].geometry && j.routes[0].geometry.coordinates;
+        if (Array.isArray(coords) && coords.length >= 2) {
+          const latLngs = coords.map(c => [c[1], c[0]]);
+          roadMemCache.set(k, latLngs);
+          persistRoadCache();
+          return latLngs;
+        }
+        return null;
+      })
+      .catch(() => null)
+      .finally(() => roadInflight.delete(k));
+    roadInflight.set(k, p);
+    return p;
+  }
+
   function ensureMap(key, elId) {
     if (typeof L === 'undefined') return null;
     const st = mapState[key];
@@ -521,7 +728,8 @@
         attribution: '&copy; OpenStreetMap',
         maxZoom: 18,
       }).addTo(st.map);
-      st.layer = L.layerGroup().addTo(st.map);
+      st.routeLayer = L.layerGroup().addTo(st.map);
+      st.markerLayer = L.layerGroup().addTo(st.map);
       if (key === 'info') {
         st.map.on('click', ev => {
           if (pickingHighlightIdx === null || !(isAdminRoute && isAdmin)) return;
@@ -550,10 +758,117 @@
     return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
   }
 
-  function addDirectionArrow(layer, pos, deg) {
-    const html = `<div class="map-dir-arrow"><svg viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2l7 18-7-4-7 4z"/></svg></div>`;
+  function addDirectionArrow(layer, pos, deg, color = '#2563eb') {
+    const html = `<div class="map-dir-arrow"><svg viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg);fill:${color}"><path d="M12 2l7 18-7-4-7 4z"/></svg></div>`;
     const icon = L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] });
     L.marker(pos, { icon, interactive: false }).addTo(layer);
+  }
+
+  function drawPolylineArrows(layer, pts, color) {
+    if (pts.length < 2) return;
+    // Place an arrow near the start (visible when zoomed in on stop) and at middle segments
+    const a0 = pts[0];
+    const b0 = pts[1];
+    const d0 = Math.hypot(b0[0] - a0[0], b0[1] - a0[1]);
+    if (d0 > 0.005) {
+      const tNear = Math.min(0.45, 0.03 / d0);
+      addDirectionArrow(layer, [a0[0] + (b0[0] - a0[0]) * tNear, a0[1] + (b0[1] - a0[1]) * tNear], bearingDeg(a0, b0), color);
+    }
+    const step = Math.max(1, Math.floor((pts.length - 1) / 3));
+    for (let i = step; i < pts.length - 1; i += step) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.005) {
+        addDirectionArrow(layer, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], bearingDeg(a, b), color);
+      }
+    }
+  }
+
+  function drawLegs(key, S, valid) {
+    const st = mapState[key];
+    if (!st || !st.routeLayer) return;
+    st.routeLayer.clearLayers();
+    const legendEl = $(key + 'MapLegend');
+    if (valid.length < 2) {
+      if (legendEl) legendEl.hidden = true;
+      return;
+    }
+
+    const legs = [];
+    for (let i = 0; i < valid.length - 1; i++) {
+      legs.push({
+        from: valid[i].h,
+        to: valid[i + 1].h,
+        mode: inferLegMode(valid[i].h, valid[i + 1].h),
+        isReturn: false,
+      });
+    }
+    const retMode = inferReturnMode(S, valid);
+    if (retMode) {
+      legs.push({
+        from: valid[valid.length - 1].h,
+        to: valid[0].h,
+        mode: retMode,
+        isReturn: true,
+      });
+    }
+
+    if (legendEl) legendEl.hidden = false;
+    const token = ++st.token;
+    const pendingFetches = [];
+
+    legs.forEach(leg => {
+      const a = [Number(leg.from.lat), Number(leg.from.lng)];
+      const b = [Number(leg.to.lat), Number(leg.to.lng)];
+      const label = `${leg.isReturn ? 'Return ' : ''}${leg.mode === 'train' ? '🚆 Train' : leg.mode === 'flight' ? '✈️ Flight' : '🚗 Road'}: ${leg.from.name || 'Stop'} → ${leg.to.name || 'Stop'}`;
+
+      if (leg.mode === 'train') {
+        const { pts, viaNodes } = buildTrainCorridor(a, b);
+        const bed = L.polyline(pts, { color: '#0f172a', weight: 5, opacity: 0.85 }).addTo(st.routeLayer);
+        const ties = L.polyline(pts, { color: '#f8fafc', weight: 2.2, dashArray: '6 8', opacity: 0.95 }).addTo(st.routeLayer);
+        bed.bindTooltip(label, { sticky: true });
+        ties.bindTooltip(label, { sticky: true });
+        viaNodes.forEach(vn => {
+          L.circleMarker(vn.p, { radius: 3.5, color: '#0f172a', weight: 1.5, fillColor: '#fff', fillOpacity: 1 })
+            .bindTooltip(`🚆 ${vn.n}`, { direction: 'top' })
+            .addTo(st.routeLayer);
+        });
+        drawPolylineArrows(st.routeLayer, pts, '#0f172a');
+      } else if (leg.mode === 'flight') {
+        const pts = [a, b];
+        L.polyline(pts, { color: '#7c3aed', weight: 2.5, dashArray: '4 8', opacity: 0.85 })
+          .bindTooltip(label, { sticky: true })
+          .addTo(st.routeLayer);
+        drawPolylineArrows(st.routeLayer, pts, '#7c3aed');
+      } else {
+        const cached = roadMemCache.get(roadKey(a, b));
+        const pts = cached || [a, b];
+        L.polyline(pts, { color: '#2563eb', weight: 4, opacity: 0.85 })
+          .bindTooltip(label, { sticky: true })
+          .addTo(st.routeLayer);
+        drawPolylineArrows(st.routeLayer, pts, '#2563eb');
+        if (!cached) {
+          pendingFetches.push(fetchRoadRoute(a, b));
+        }
+      }
+    });
+
+    if (pendingFetches.length) {
+      Promise.all(pendingFetches).then(results => {
+        if (st.token !== token || !results.some(Boolean)) return;
+        drawLegs(key, S, valid);
+      });
+    }
+  }
+
+  function panMapForPopup(map, latLng, zoom, animate = true) {
+    if (!map) return;
+    const z = zoom ?? map.getZoom();
+    const targetPt = map.project(latLng, z);
+    // Offset slightly north so marker rests in lower half and photo popup fits without top clipping
+    const shiftedCenter = map.unproject(L.point(targetPt.x, targetPt.y - 46), z);
+    if (animate) map.flyTo(shiftedCenter, z, { duration: 0.55 });
+    else map.setView(shiftedCenter, z);
   }
 
   function updateMapNav(key, highlights) {
@@ -561,6 +876,7 @@
     const nav = $(key + 'MapNav');
     const lbl = $(key + 'MapStep');
     if (!nav || !lbl) return;
+    const S = cur();
     const valid = (highlights || []).map((h, idx) => ({ h, idx })).filter(x => validCoords(x.h));
     if (!valid.length) {
       nav.hidden = true;
@@ -576,9 +892,16 @@
     const curStop = valid[pos].h;
     const nextStop = valid[pos + 1] ? valid[pos + 1].h : null;
     const curName = curStop.name || curStop.place || `Stop ${pos + 1}`;
-    lbl.textContent = nextStop
-      ? `${pos + 1}/${valid.length}: ${curName} → ${nextStop.name || nextStop.place || `Stop ${pos + 2}`}`
-      : `${pos + 1}/${valid.length}: ${curName} (Final stop)`;
+    if (nextStop) {
+      const m = inferLegMode(curStop, nextStop);
+      const tag = m === 'train' ? '🚆 Train' : m === 'flight' ? '✈️ Flight' : '🚗 Road';
+      lbl.textContent = `${pos + 1}/${valid.length}: ${curName} → ${nextStop.name || nextStop.place || `Stop ${pos + 2}`} (${tag})`;
+    } else {
+      const rm = S ? inferReturnMode(S, valid) : null;
+      lbl.textContent = rm
+        ? `${pos + 1}/${valid.length}: ${curName} → Back Home: ${valid[0].h.name || 'Start'} (${rm === 'train' ? '🚆 Train' : '🚗 Road'})`
+        : `${pos + 1}/${valid.length}: ${curName} (Final stop)`;
+    }
   }
 
   function focusMapStep(key, validIdx, openPopup = true) {
@@ -592,7 +915,7 @@
     const target = valid[st.step];
     const marker = st.markers[target.idx];
     if (st.map && marker) {
-      st.map.flyTo(marker.getLatLng(), 12, { duration: 0.6 });
+      panMapForPopup(st.map, marker.getLatLng(), 12, true);
       if (openPopup) marker.openPopup();
     }
     updateMapNav(key, S.highlights);
@@ -602,28 +925,12 @@
   function syncMap(key, elId, highlights) {
     const st = ensureMap(key, elId);
     if (!st) return;
-    st.layer.clearLayers();
+    st.markerLayer.clearLayers();
     st.markers = [];
 
+    const S = cur();
     const valid = (highlights || []).map((h, idx) => ({ h, idx })).filter(x => validCoords(x.h));
-    if (valid.length >= 2) {
-      const pts = valid.map(x => [Number(x.h.lat), Number(x.h.lng)]);
-      L.polyline(pts, { color: '#2563eb', weight: 3.5, dashArray: '8 7', opacity: 0.85 }).addTo(st.layer);
-
-      for (let i = 0; i < pts.length - 1; i++) {
-        const a = pts[i];
-        const b = pts[i + 1];
-        const deg = bearingDeg(a, b);
-        const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (dist > 0.08) {
-          const tNear = Math.min(0.42, 0.038 / dist);
-          addDirectionArrow(st.layer, [a[0] + (b[0] - a[0]) * tNear, a[1] + (b[1] - a[1]) * tNear], deg);
-        }
-        if (dist > 0.01) {
-          addDirectionArrow(st.layer, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], deg);
-        }
-      }
-    }
+    if (S) drawLegs(key, S, valid);
 
     const bounds = [];
     valid.forEach(({ h, idx }, stopPos) => {
@@ -640,19 +947,35 @@
         <span class="map-pin-lbl">${esc(h.name || h.place || 'Stop')}</span>
       </div>`;
       const icon = L.divIcon({ className: '', html: pinHtml, iconSize: [0, 0], iconAnchor: [0, 0] });
-      const marker = L.marker([lat, lng], { icon }).addTo(st.layer);
+      const marker = L.marker([lat, lng], { icon }).addTo(st.markerLayer);
       const nextStop = valid[stopPos + 1] ? valid[stopPos + 1].h : null;
+      const retMode = !nextStop && S ? inferReturnMode(S, valid) : null;
+      let nextLine = '';
+      if (nextStop) {
+        const m = inferLegMode(h, nextStop);
+        const tag = m === 'train' ? '🚆 Train' : m === 'flight' ? '✈️ Flight' : '🚗 Road';
+        nextLine = `<small style="color:#2563eb;font-weight:700;margin-top:5px">${tag} &rarr; ${esc(nextStop.name || nextStop.place)}</small>`;
+      } else if (retMode) {
+        const tag = retMode === 'train' ? '🚆 Return Train' : '🚗 Return Road';
+        nextLine = `<small style="color:#0f172a;font-weight:700;margin-top:5px">${tag} &rarr; ${esc(valid[0].h.name || 'Home')}</small>`;
+      }
       const popHtml = `<div class="map-popup">
         ${h.photo ? `<img src="${esc(h.photo)}" alt="${esc(h.name)}" onerror="this.style.display='none'">` : ''}
         <strong>${stopPos + 1}. ${esc(h.name || 'Highlight')}</strong>
         ${h.place ? `<small>${esc(h.place)}</small>` : ''}
         ${h.note ? `<p>${esc(h.note)}</p>` : ''}
-        ${nextStop ? `<small style="color:#2563eb;font-weight:700;margin-top:6px">Next &rarr; ${esc(nextStop.name || nextStop.place)}</small>` : ''}
+        ${nextLine}
       </div>`;
-      marker.bindPopup(popHtml, { offset: [0, -44] });
+      marker.bindPopup(popHtml, {
+        offset: [0, -24],
+        maxWidth: 210,
+        autoPanPaddingTopLeft: [16, 16],
+        autoPanPaddingBottomRight: [16, 16],
+      });
       marker.on('click', () => {
         st.showAll = false;
         st.step = stopPos;
+        panMapForPopup(st.map, marker.getLatLng(), Math.max(st.map.getZoom(), 11), true);
         updateMapNav(key, highlights);
         renderHighlightStrip(key === 'ov' ? 'ovHighlightStrip' : 'infoHighlightStrip', highlights, key);
       });
@@ -733,6 +1056,7 @@
             <label class="f">City / Place<input data-h="${idx}" data-k="place" value="${esc(h.place)}" placeholder="e.g. Tirupati, AP"></label>
             <label class="f">Latitude<input data-h="${idx}" data-k="lat" class="num" type="number" step="any" value="${esc(h.lat)}" placeholder="13.6833"></label>
             <label class="f">Longitude<input data-h="${idx}" data-k="lng" class="num" type="number" step="any" value="${esc(h.lng)}" placeholder="79.3472"></label>
+            <label class="f">Next leg travel<select data-h="${idx}" data-k="travelMode"><option value="auto"${(h.travelMode || 'auto') === 'auto' ? ' selected' : ''}>Auto (Road / Train)</option><option value="road"${h.travelMode === 'road' ? ' selected' : ''}>By Road</option><option value="train"${h.travelMode === 'train' ? ' selected' : ''}>By Train</option><option value="flight"${h.travelMode === 'flight' ? ' selected' : ''}>By Flight / Direct</option></select></label>
             <label class="f" style="grid-column:1 / -1">Photo URL or upload below<input data-h="${idx}" data-k="photo" value="${esc(h.photo)}" placeholder="Paste image URL or upload photo"></label>
             <label class="f" style="grid-column:1 / -1">Short highlight note<input data-h="${idx}" data-k="note" value="${esc(h.note)}" placeholder="e.g. Special Entry Darshan / UNESCO Chariot"></label>
             <div class="hl-actions">
@@ -1241,6 +1565,12 @@
     cur().notes = e.target.value;
     calc(true);
   };
+  $('tripReturnMode').onchange = e => {
+    if (!(isAdminRoute && isAdmin)) return;
+    cur().returnMode = e.target.value;
+    renderHighlights(cur(), true);
+    save(true);
+  };
 
   function handleFieldChange(t) {
     if (!(isAdminRoute && isAdmin)) return;
@@ -1296,7 +1626,7 @@
 
   document.addEventListener('input', e => handleFieldChange(e.target));
   document.addEventListener('change', async e => {
-    if (e.target.matches('select[data-t]')) {
+    if (e.target.matches('select[data-t], select[data-h]')) {
       handleFieldChange(e.target);
       return;
     }
@@ -1438,7 +1768,7 @@
   $('addh').onclick = () => {
     if (!(isAdminRoute && isAdmin)) return;
     const S = cur();
-    S.highlights.push({ id: 'hl-' + Date.now().toString(36), name: '', place: '', lat: '', lng: '', photo: '', note: '' });
+    S.highlights.push({ id: 'hl-' + Date.now().toString(36), name: '', place: '', lat: '', lng: '', photo: '', note: '', travelMode: 'auto' });
     rows(true);
   };
   $('mapPickCancel').onclick = () => setPickMode(null);

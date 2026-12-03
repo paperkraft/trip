@@ -801,18 +801,57 @@ textarea {
 }
 
 .map-popup {
-  min-width: 170px;
-  max-width: 220px;
+  min-width: 165px;
+  max-width: 210px;
   font-family: 'Plus Jakarta Sans', Mukta, sans-serif;
 }
 
 .map-popup img {
   width: 100%;
-  height: 110px;
+  height: 82px;
   object-fit: cover;
   border-radius: 8px;
   margin-bottom: 6px;
   display: block;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.leg-road {
+  display: inline-block;
+  width: 22px;
+  height: 3.5px;
+  border-radius: 99px;
+  background: #2563eb;
+}
+
+.leg-train {
+  display: inline-block;
+  width: 22px;
+  height: 4px;
+  border-radius: 99px;
+  background: repeating-linear-gradient(90deg, #0f172a 0 6px, #cbd5e1 6px 10px);
+  border: 1px solid #0f172a;
+}
+
+.hl-return-bar {
+  margin-top: 12px;
+  max-width: 280px;
 }
 
 .map-popup strong {

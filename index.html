@@ -176,6 +176,10 @@
                 <button type="button" class="link-btn" data-jump="info">All stops &rarr;</button>
               </div>
               <div class="map-box" id="ovMap"></div>
+              <div class="map-legend" id="ovMapLegend" hidden>
+                <span class="leg-item"><i class="leg-road"></i>Road route</span>
+                <span class="leg-item"><i class="leg-train"></i>Train track</span>
+              </div>
               <div class="map-nav" id="ovMapNav" hidden>
                 <button type="button" class="sm-btn" data-mnav="ov:-1">&lsaquo; Prev</button>
                 <span class="map-nav-lbl" id="ovMapStep"></span>
@@ -333,6 +337,10 @@
             <button type="button" class="sm-btn" id="mapPickCancel">Cancel</button>
           </div>
           <div class="map-box map-box-lg" id="infoMap"></div>
+          <div class="map-legend" id="infoMapLegend" hidden>
+            <span class="leg-item"><i class="leg-road"></i>Road route</span>
+            <span class="leg-item"><i class="leg-train"></i>Train track</span>
+          </div>
           <div class="map-nav" id="infoMapNav" hidden>
             <button type="button" class="sm-btn" data-mnav="info:-1">&lsaquo; Prev</button>
             <span class="map-nav-lbl" id="infoMapStep"></span>
@@ -342,6 +350,16 @@
             </div>
           </div>
           <div class="hl-strip" id="infoHighlightStrip"></div>
+          <div class="hl-return-bar" id="hlReturnBar" hidden>
+            <label class="f">Return to Home leg (last stop &rarr; stop 1)
+              <select id="tripReturnMode">
+                <option value="auto">Auto detect</option>
+                <option value="train">By Train</option>
+                <option value="road">By Road</option>
+                <option value="none">No return leg</option>
+              </select>
+            </label>
+          </div>
           <div class="hl-editor-list" id="highlightEditorList" hidden></div>
           <button class="add primary" id="addh" hidden>+ Add map highlight</button>
         </section>
