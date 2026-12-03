@@ -1,214 +1,153 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trip Ledger</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧳</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Young+Serif&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<style>
-:root{--bg:#f4f4f0;--card:#fff;--ink:#1d1a1a;--mute:#6b6560;--line:#e1ded8;--maroon:#7a1f2b;--gold:#f0a500;--ok:#1f6b3a;--bad:#b3261e;color-scheme:light}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Mukta,system-ui,sans-serif}
-main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
-header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin-bottom:20px}
-h1{font:400 clamp(26px,5vw,38px)/1.1 'Young Serif',Georgia,serif;margin:0;color:var(--maroon)}
-h2{font:400 21px 'Young Serif',Georgia,serif;margin:0 0 10px}
-.tools{display:flex;gap:8px;flex-wrap:wrap}
-button,.btn{font:600 14px Mukta,sans-serif;border:1.5px solid var(--maroon);background:transparent;color:var(--maroon);padding:7px 14px;border-radius:6px;cursor:pointer}
-button.primary{background:var(--maroon);color:#fff}
-button:hover{background:var(--maroon);color:#fff}
-button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
-.settings{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px}
-label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:2px}
-input{font:inherit;color:var(--ink);border:1px solid var(--line);background:#fff;border-radius:5px;padding:6px 8px;width:100%;min-width:0}
-.settings input{font-weight:600}
-.stub{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;background:var(--maroon);color:#fff;border-radius:10px;margin-bottom:24px;overflow:hidden}
-.stub>div{padding:16px 20px;border-left:2px dashed rgba(255,255,255,.35)}
-.stub>div:first-child{border:0;background:var(--gold);color:#2b1a00}
-.stub small{display:block;font-size:13px;opacity:.85}
-.stub b{font:400 clamp(24px,4vw,34px)/1.2 'Young Serif',Georgia,serif}
-.stub .neg b{color:#ffb4ab}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:24px}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:740px}
-th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:4px 6px}
-td{padding:4px 3px;vertical-align:middle}
-td.n{text-align:right;font-variant-numeric:tabular-nums;padding-right:8px}
-td input.num{text-align:right}
-tfoot td{font-weight:700;border-top:2px solid var(--ink);padding-top:8px}
-.x{border:0;color:var(--mute);padding:4px 8px;font-size:18px;line-height:1}
-.x:hover{background:transparent;color:var(--bad)}
-.pend{color:var(--bad);font-weight:600}.clear{color:var(--ok);font-weight:600}
-.add{margin-top:10px}
-.hint{color:var(--mute);font-size:13px;margin:6px 0 0}
-@media(max-width:700px){.stub{grid-template-columns:1fr 1fr}.stub>div:nth-child(n+3){border-top:2px dashed rgba(255,255,255,.35)}.stub>div:nth-child(3){border-left:0}}
-@media print{.tools,.add,.x{display:none}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7a1f2b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Trip Ledger">
+  <title>Trip Ledger</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+  <script src="app.js" defer></script>
 </head>
+
 <body>
-<main>
-<header>
-  <div><h1 id="title">Trip Ledger</h1><p class="hint" style="margin:0">Contributions, expenses and refunds. Saved to the cloud and shared with everyone who has the link. <span id="st"></span></p></div>
-  <div class="tools">
-    <button class="primary" id="exp">Export Excel</button>
-    <button id="impb">Import Excel</button>
-    <button id="rst">Reset</button>
-    <input type="file" id="imp" accept=".xlsx,.xls,.csv" hidden>
-  </div>
-</header>
+  <main>
+    <header>
+      <div>
+        <h1 id="title">Trip Ledger</h1>
+        <div class="sub">
+          <p class="hint" style="margin:0">Shared contributions, expenses and refunds.</p>
+          <span class="badge" id="roleBadge">View only · Owner: Vishal Sannake</span>
+          <span class="badge" id="st">Connecting to database…</span>
+        </div>
+      </div>
+      <div class="tools">
+        <button class="primary" id="exp">Export Excel</button>
+        <button id="share">Share link</button>
+        <button id="sync">Refresh</button>
+        <button id="authBtn">Admin login</button>
+        <button id="rst" hidden>Reset</button>
+      </div>
+    </header>
 
-<div class="settings">
-  <label class="f" style="flex:2;min-width:220px">Trip name<input id="trip"></label>
-  <label class="f" style="flex:1;min-width:140px">Target per member (₹)<input id="target" class="num" type="number" min="0"></label>
-</div>
+    <section class="tripbar" aria-label="Trip switcher">
+      <label class="f tripbar-sel">Trip (saved &amp; backdated)<select id="tripsel"></select></label>
+      <div class="tripbar-actions" id="tripAdminActions" hidden>
+        <button class="primary" id="newtrip" type="button">+ New trip</button>
+        <button id="deltrip" class="danger" type="button" hidden>Delete trip</button>
+      </div>
+    </section>
 
-<section class="stub" aria-live="polite">
-  <div><small>Refund per member</small><b id="refund"></b></div>
-  <div><small>Collected</small><b id="tc"></b></div>
-  <div><small>Spent (Group + GST)</small><b id="te"></b></div>
-  <div id="balbox"><small>Balance left</small><b id="bal"></b></div>
-</section>
+    <div class="settings">
+      <label class="f" style="flex:2;min-width:200px">Trip name<input id="trip"></label>
+      <label class="f" style="flex:1;min-width:150px">Trip date<input id="tdate" type="date"></label>
+      <label class="f" style="flex:1;min-width:140px">Target per member (₹)<input id="target" class="num" type="number" inputmode="decimal" min="0"></label>
+    </div>
 
-<section class="panel">
-  <h2>Members and contributions</h2>
-  <div class="scroll"><table>
-    <thead><tr><th>#</th><th>Name</th><th style="width:70px">Age</th><th style="width:130px">Date of birth</th><th style="width:165px">Identity No.</th><th style="width:130px">Contribution (₹)</th><th style="width:100px">Pending (₹)</th><th style="width:36px"></th></tr></thead>
-    <tbody id="mb"></tbody>
-    <tfoot><tr><td></td><td colspan="4">Total contribution</td><td class="n" id="mtc"></td><td class="n" id="mtp"></td><td></td></tr></tfoot>
-  </table></div>
-  <button class="add" id="addm">Add member</button>
-</section>
+    <section class="stub" aria-live="polite">
+      <div><small>Refund per member</small><b id="refund"></b></div>
+      <div><small>Collected</small><b id="tc"></b></div>
+      <div><small>Spent (Group + GST)</small><b id="te"></b></div>
+      <div id="balbox"><small>Balance left</small><b id="bal"></b></div>
+    </section>
 
-<section class="panel">
-  <h2>Expenditure</h2>
-  <div class="scroll"><table>
-    <thead><tr><th>Expense</th><th style="width:120px">Per head (₹)</th><th style="width:140px">Group + GST (₹)</th><th>Notes</th><th style="width:36px"></th></tr></thead>
-    <tbody id="eb"></tbody>
-    <tfoot><tr><td>Total expenditure</td><td class="n" id="eth"></td><td class="n" id="etg"></td><td colspan="2"></td></tr></tfoot>
-  </table></div>
-  <button class="add" id="adde">Add expense</button>
-  <p class="hint">Balance = total contribution − total Group + GST. Refund per member = balance ÷ number of members.</p>
-</section>
-</main>
+    <section class="panel">
+      <h2>Members and contributions</h2>
+      <div class="scroll">
+        <table id="mt">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th style="width:70px">Age</th>
+              <th style="width:130px">Date of birth</th>
+              <th style="width:165px">Identity No.</th>
+              <th style="width:130px">Contribution (₹)</th>
+              <th style="width:100px">Pending (₹)</th>
+              <th class="act-col" style="width:36px"></th>
+            </tr>
+          </thead>
+          <tbody id="mb"></tbody>
+          <tfoot>
+            <tr>
+              <td class="empty"></td>
+              <td colspan="4" class="tlabel">Total contribution</td>
+              <td class="n" id="mtc" data-label="Collected"></td>
+              <td class="n" id="mtp" data-label="Pending"></td>
+              <td class="empty act-col"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <button class="add" id="addm" hidden>+ Add member</button>
+    </section>
 
-<script>
-const KEY='trip-ledger-v1';
-const SAMPLE={trip:'Balaji January 2027',target:4000,
-members:[['Nilesh Patil',33,'10-06-1994',4000],['Vishal Sannake',33,'12-10-1993',4000],['Rohit Chandrakude',26,'26-02-2001',4000],['Vidyanand Javalikar',20,'12-07-2007',4000],['Sameer Momin',32,'28-11-1995',4000],['Pramod Patil',33,'22-11-1994',4000]].map(m=>({name:m[0],age:m[1],dob:m[2],id:'',paid:m[3]})),
-exp:[['Darshan Pass',300,1800,'6 members'],['Hubballi to Khurda Road',655,4076.39,'3944.50 + 667.25 - 535.36'],['Bhubaneshwar to Tirupati',600,3746.39,'3614.50 + 612.25 - 480.36'],['Tirupati to Kolhapur',480,3044.09,'2912.20 + 509.95 - 378.06']].map(e=>({name:e[0],head:e[1],group:e[2],notes:e[3]}))};
-let S;
-try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!S.members)S=JSON.parse(JSON.stringify(SAMPLE));
-const $=id=>document.getElementById(id);
-const num=v=>{const n=parseFloat(String(v).replace(/[₹,\s]/g,''));return isNaN(n)?0:n};
-const inr=n=>'₹ '+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let V=0,tmr,ready=false,PIN=localStorage.getItem('trip-pin')||'';
-const setSt=t=>{$('st').textContent=t?'('+t+')':''};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(!ready)return;clearTimeout(tmr);setSt('saving…');tmr=setTimeout(push,800)};
-async function push(){
-  try{
-    const r=await fetch('/api/trip',{method:'PUT',headers:{'content-type':'application/json','x-pin':PIN},body:JSON.stringify({data:S,v:V})});
-    if(r.status===401){PIN=prompt('Enter the edit PIN to save changes')||'';localStorage.setItem('trip-pin',PIN);if(PIN)return push();setSt('view only, not saved');return}
-    if(r.status===409){setSt('not saved, reload');alert('Someone else updated this trip. Reload the page to get the latest data.');return}
-    if(!r.ok)throw 0;
-    V=(await r.json()).v;setSt('saved');
-  }catch(e){setSt('offline, saved on this device only')}
-}
+    <section class="panel">
+      <h2>Expenditure</h2>
+      <div class="scroll">
+        <table id="et">
+          <thead>
+            <tr>
+              <th>Expense</th>
+              <th style="width:120px">Per head (₹)</th>
+              <th style="width:140px">Group + GST (₹)</th>
+              <th>Notes</th>
+              <th class="act-col" style="width:36px"></th>
+            </tr>
+          </thead>
+          <tbody id="eb"></tbody>
+          <tfoot>
+            <tr>
+              <td class="tlabel">Total expenditure</td>
+              <td class="n" id="eth" data-label="Per head total"></td>
+              <td class="n" id="etg" data-label="Group + GST total"></td>
+              <td class="empty"></td>
+              <td class="empty act-col"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <button class="add" id="adde" hidden>+ Add expense</button>
+      <p class="hint">Balance = total contribution − total Group + GST. Refund per member = balance ÷ number of members.</p>
+    </section>
+  </main>
 
-function rows(){
-  $('mb').innerHTML=S.members.map((m,i)=>`<tr>
-   <td>${i+1}</td>
-   <td><input data-m="${i}" data-k="name" value="${esc(m.name)}" aria-label="Name"></td>
-   <td><input data-m="${i}" data-k="age" class="num" value="${esc(m.age)}" aria-label="Age"></td>
-   <td><input data-m="${i}" data-k="dob" value="${esc(m.dob)}" placeholder="DD-MM-YYYY" aria-label="Date of birth"></td>
-   <td><input data-m="${i}" data-k="id" value="${esc(m.id)}" placeholder="Aadhar / ID no." aria-label="Identity number"></td>
-   <td><input data-m="${i}" data-k="paid" class="num" type="number" min="0" value="${m.paid}" aria-label="Contribution"></td>
-   <td class="n" id="p${i}"></td>
-   <td><button class="x" data-dm="${i}" aria-label="Remove member">×</button></td></tr>`).join('');
-  $('eb').innerHTML=S.exp.map((e,i)=>`<tr>
-   <td><input data-e="${i}" data-k="name" value="${esc(e.name)}" aria-label="Expense"></td>
-   <td><input data-e="${i}" data-k="head" class="num" type="number" step="0.01" value="${e.head}" aria-label="Per head"></td>
-   <td><input data-e="${i}" data-k="group" class="num" type="number" step="0.01" value="${e.group}" aria-label="Group plus GST"></td>
-   <td><input data-e="${i}" data-k="notes" value="${esc(e.notes)}" aria-label="Notes"></td>
-   <td><button class="x" data-de="${i}" aria-label="Remove expense">×</button></td></tr>`).join('');
-  calc();
-}
-function calc(){
-  const T=S.target=num($('target').value);
-  let tc=0,tp=0;
-  S.members.forEach((m,i)=>{const p=Math.max(T-num(m.paid),0);tc+=num(m.paid);tp+=p;
-    const c=$('p'+i);if(c){c.textContent=p>0?inr(p):'Paid';c.className='n '+(p>0?'pend':'clear')}});
-  const eh=S.exp.reduce((a,e)=>a+num(e.head),0),eg=S.exp.reduce((a,e)=>a+num(e.group),0);
-  const bal=tc-eg,n=S.members.length;
-  $('mtc').textContent=inr(tc);$('mtp').textContent=inr(tp);
-  $('eth').textContent=inr(eh);$('etg').textContent=inr(eg);
-  $('tc').textContent=inr(tc);$('te').textContent=inr(eg);$('bal').textContent=inr(bal);
-  $('refund').textContent=n?inr(bal/n):'—';
-  $('balbox').className=bal<0?'neg':'';
-  $('title').textContent=S.trip||'Trip Ledger';document.title=(S.trip||'Trip Ledger');
-  save();
-}
-$('trip').value=S.trip;$('target').value=S.target;
-$('trip').oninput=e=>{S.trip=e.target.value;calc()};
-$('target').oninput=calc;
-document.addEventListener('input',e=>{
-  const t=e.target,k=t.dataset.k;if(!k)return;
-  if(t.dataset.m!=null)S.members[t.dataset.m][k]=t.value;
-  if(t.dataset.e!=null)S.exp[t.dataset.e][k]=t.value;
-  calc();
-});
-document.addEventListener('click',e=>{
-  const d=e.target.dataset;
-  if(d.dm!=null){S.members.splice(d.dm,1);rows()}
-  if(d.de!=null){S.exp.splice(d.de,1);rows()}
-});
-$('addm').onclick=()=>{S.members.push({name:'',age:'',dob:'',id:'',paid:0});rows()};
-$('adde').onclick=()=>{S.exp.push({name:'',head:0,group:0,notes:''});rows()};
-$('rst').onclick=()=>{if(confirm('Reset to the sample trip? Your current data will be lost. Export first to keep it.')){S=JSON.parse(JSON.stringify(SAMPLE));$('trip').value=S.trip;$('target').value=S.target;rows()}};
-
-$('exp').onclick=()=>{
-  const T=num(S.target),n=S.members.length,tc=S.members.reduce((a,m)=>a+num(m.paid),0),
-        eh=S.exp.reduce((a,e)=>a+num(e.head),0),eg=S.exp.reduce((a,e)=>a+num(e.group),0),bal=tc-eg;
-  const r=Math.max(S.members.length,S.exp.length),a=[
-   ['Trip Contribution Expenditure'],
-   ['Trip / Month:',S.trip,'','Target per member (₹):','',T],[],
-   ['Sr No.','Name','Age','Date of Birth','Identity No.','Contribution (₹)','Pending (₹)','','Expenditure','Per head (₹)','Group + GST (₹)','Notes']];
-  for(let i=0;i<r;i++){const m=S.members[i],e=S.exp[i];
-   a.push([m?i+1:'',m?m.name:'',m?m.age:'',m?m.dob:'',m?String(m.id||''):'',m?num(m.paid):'',m?Math.max(T-num(m.paid),0):'','',e?e.name:'',e?num(e.head):'',e?num(e.group):'',e?e.notes:''])}
-  a.push([],['','Total Contribution','','','',tc,'','','Total Expenditure',eh,eg],
-   ['','Balance (Contribution – Expenditure)','','','',bal],['','Members','','','',n],['','Balance refund per member','','','',n?+(bal/n).toFixed(2):0]);
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),'Trip');
-  XLSX.writeFile(wb,(S.trip||'trip').replace(/[^\w\- ]+/g,'')+'.xlsx');
-};
-$('impb').onclick=()=>$('imp').click();
-$('imp').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
-  try{
-    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
-    const a=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
-    const h=a.findIndex(r=>String(r[0]).trim().toLowerCase().startsWith('sr no'));
-    if(h<0)throw new Error('Header row "Sr No." not found');
-    const hr=a[h];
-    const idCol=hr.findIndex(c=>/identity|aadhar|aadhaar/i.test(String(c)));
-    const paidCol=hr.findIndex(c=>/^contribution/i.test(String(c).trim()));
-    const expCol=hr.findIndex(c=>/^expenditure$/i.test(String(c).trim()));
-    const pc=paidCol>=0?paidCol:(idCol>=0?5:4),ec=expCol>=0?expCol:(idCol>=0?8:7);
-    const t=a.find(r=>String(r[0]).toLowerCase().startsWith('trip'));
-    const N={trip:t?String(t[1]):S.trip,target:t?(num(t[5])||num(t[4])||S.target):S.target,members:[],exp:[]};
-    for(let i=h+1;i<a.length;i++){const r=a[i];
-      if(r[1]!==''&&r[0]!==''&&!isNaN(num(r[0])))N.members.push({name:String(r[1]),age:r[2],dob:String(r[3]),id:idCol>=0?String(r[idCol]??''):'',paid:num(r[pc])});
-      if(r[ec]!==''&&!/^total/i.test(String(r[ec])))N.exp.push({name:String(r[ec]),head:num(r[ec+1]),group:num(r[ec+2]),notes:String(r[ec+3])});}
-    S=N;$('trip').value=S.trip;$('target').value=S.target;rows();
-  }catch(err){alert('Could not import: '+err.message)}
-  e.target.value='';
-};
-(async()=>{
-  try{const r=await fetch('/api/trip');const j=await r.json();if(r.ok){V=j.v||0;if(j.data)S=j.data}}catch(e){setSt('offline')}
-  ready=true;$('trip').value=S.trip;$('target').value=S.target;rows();
-})();
-</script>
+  <dialog id="newModal" aria-labelledby="ntTitle">
+    <form id="newForm" class="modal-form">
+      <h2 id="ntTitle">Start new trip</h2>
+      <p class="hint" style="margin:0 0 12px">Your previous trip data will be kept safely in the trip list.</p>
+      <label class="f">Trip name<input id="ntName" required placeholder="e.g. Goa March 2027"></label>
+      <div class="modal-row">
+        <label class="f">Trip date<input id="ntDate" type="date"></label>
+        <label class="f">Target per member (₹)<input id="ntTarget" class="num" type="number" inputmode="decimal" min="0" value="0"></label>
+      </div>
+      <label class="chk"><input id="ntCopy" type="checkbox" checked><span>Copy members from current trip (reset contributions to ₹0)</span></label>
+      <div class="modal-actions">
+        <button type="button" id="ntCancel">Cancel</button>
+        <button type="submit" class="primary">Create trip</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="authModal" aria-labelledby="authTitle">
+    <form id="authForm" class="modal-form">
+      <h2 id="authTitle">Admin login</h2>
+      <p class="hint" style="margin:0">Only <strong>Vishal Sannake</strong> (Admin / Owner) can add or edit trips, members, and expenditures. Everyone else has view-only access.</p>
+      <label class="f">Admin PIN<input id="authPin" type="password" autocomplete="current-password" required placeholder="Enter Admin PIN"></label>
+      <p class="err" id="authErr" hidden></p>
+      <div class="modal-actions">
+        <button type="button" id="authCancel">Cancel</button>
+        <button type="submit" class="primary" id="authSubmit">Unlock editing</button>
+      </div>
+    </form>
+  </dialog>
 </body>
+
 </html>

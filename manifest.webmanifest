@@ -1,0 +1,17 @@
+{
+  "name": "Trip Ledger",
+  "short_name": "Trip Ledger",
+  "description": "Shared trip contributions, expenses, and refunds ledger",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f4f0",
+  "theme_color": "#7a1f2b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
