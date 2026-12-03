@@ -630,6 +630,322 @@ textarea {
   color: var(--blue);
 }
 
+/* Trip Highlights Map & Photo Pins */
+.map-box {
+  height: 280px;
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: #e9eff7;
+  z-index: 1;
+}
+
+.map-box-lg {
+  height: 330px;
+}
+
+.map-box.picking {
+  cursor: crosshair;
+  outline: 3px solid var(--blue);
+}
+
+.map-pick-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--blue-bg);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.leaflet-div-icon {
+  background: transparent;
+  border: 0;
+}
+
+.map-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -86%);
+  pointer-events: auto;
+}
+
+.map-pin-frame {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, .32);
+  overflow: hidden;
+  background: #e0e7ff;
+  position: relative;
+}
+
+.map-pin-num {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  border: 2px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .25);
+  z-index: 2;
+}
+
+.map-dir-arrow {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.map-dir-arrow svg {
+  width: 20px;
+  height: 20px;
+  fill: var(--blue);
+  stroke: #fff;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 2px 4px rgba(15, 23, 42, .3));
+}
+
+.map-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.map-nav-lbl {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  flex: 1 1 160px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-nav-right {
+  display: flex;
+  gap: 6px;
+}
+
+.hl-chip.active {
+  background: #eff6ff;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 1px var(--blue);
+}
+
+.map-pin-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.map-pin-fb {
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--blue);
+  background: #e0e7ff;
+}
+
+.map-pin-lbl {
+  margin-top: 3px;
+  background: rgba(15, 23, 42, .9);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .2);
+}
+
+.map-popup {
+  min-width: 170px;
+  max-width: 220px;
+  font-family: 'Plus Jakarta Sans', Mukta, sans-serif;
+}
+
+.map-popup img {
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.map-popup strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.map-popup small {
+  display: block;
+  font-size: 12px;
+  color: var(--mute);
+  margin-top: 2px;
+}
+
+.map-popup p {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.hl-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px 2px 2px;
+  scrollbar-width: thin;
+}
+
+.hl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px 10px 6px 6px;
+  flex: 0 0 auto;
+  min-height: 0;
+  text-align: left;
+}
+
+.hl-chip:hover {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.hl-chip-img {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex: 0 0 auto;
+  background: #e0e7ff;
+}
+
+.hl-chip-fb {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #e0e7ff;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.hl-chip strong {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+
+.hl-chip small {
+  display: block;
+  font-size: 11px;
+  color: var(--mute);
+}
+
+.hl-editor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.hl-edit-card {
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  position: relative;
+}
+
+.hl-edit-grid {
+  display: grid;
+  grid-template-columns: auto 1.2fr 1.2fr 1fr 1fr;
+  gap: 8px 10px;
+  align-items: end;
+  padding-right: 34px;
+}
+
+.hl-thumb {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: #e0e7ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: var(--blue);
+}
+
+.hl-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  grid-column: 1 / -1;
+}
+
+.hl-del {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
 /* Ticket Cards (Ref Image 3 inspired) */
 .filter-pills {
   display: flex;
@@ -1114,6 +1430,10 @@ dialog::backdrop {
   .ticket-edit-grid {
     grid-template-columns: 1fr 1fr;
   }
+
+  .hl-edit-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 @media (max-width: 720px) {
@@ -1225,12 +1545,22 @@ dialog::backdrop {
   .info-detail-grid,
   .settings-grid,
   .ticket-edit-grid,
+  .hl-edit-grid,
   .modal-row {
     grid-template-columns: 1fr;
   }
 
-  .ticket-edit-grid {
+  .ticket-edit-grid,
+  .hl-edit-grid {
     padding-right: 0;
+  }
+
+  .map-box {
+    height: 240px;
+  }
+
+  .map-box-lg {
+    height: 270px;
   }
 
   input,

@@ -14,8 +14,10 @@
   <link rel="apple-touch-icon" href="logo.png">
   <link rel="apple-touch-startup-image" href="logo.png">
   <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 
@@ -165,6 +167,26 @@
 
         <div class="ov-grid">
           <div class="ov-main">
+            <section class="panel" id="ovMapPanel">
+              <div class="sec-head">
+                <div>
+                  <h2>Trip Highlights Map</h2>
+                  <p class="hint" style="margin:0">Tap any photo pin to view highlight details</p>
+                </div>
+                <button type="button" class="link-btn" data-jump="info">All stops &rarr;</button>
+              </div>
+              <div class="map-box" id="ovMap"></div>
+              <div class="map-nav" id="ovMapNav" hidden>
+                <button type="button" class="sm-btn" data-mnav="ov:-1">&lsaquo; Prev</button>
+                <span class="map-nav-lbl" id="ovMapStep"></span>
+                <div class="map-nav-right">
+                  <button type="button" class="sm-btn" data-mnav="ov:1">Next &rsaquo;</button>
+                  <button type="button" class="sm-btn" data-mnav="ov:all">All</button>
+                </div>
+              </div>
+              <div class="hl-strip" id="ovHighlightStrip"></div>
+            </section>
+
             <section class="panel">
               <div class="sec-head">
                 <h2>Trip Info</h2>
@@ -297,6 +319,31 @@
             </div>
           </div>
           <div class="info-detail-grid" id="infoDetailBox"></div>
+        </section>
+
+        <section class="panel" id="highlightsPanel">
+          <div class="sec-head">
+            <div>
+              <h2>Trip Highlights Map</h2>
+              <p class="hint" style="margin:0" id="mapSubHint">Photo pins along your trip route</p>
+            </div>
+          </div>
+          <div class="map-pick-bar" id="mapPickBar" hidden>
+            <span id="mapPickMsg">Tap anywhere on the map to set this location</span>
+            <button type="button" class="sm-btn" id="mapPickCancel">Cancel</button>
+          </div>
+          <div class="map-box map-box-lg" id="infoMap"></div>
+          <div class="map-nav" id="infoMapNav" hidden>
+            <button type="button" class="sm-btn" data-mnav="info:-1">&lsaquo; Prev</button>
+            <span class="map-nav-lbl" id="infoMapStep"></span>
+            <div class="map-nav-right">
+              <button type="button" class="sm-btn" data-mnav="info:1">Next &rsaquo;</button>
+              <button type="button" class="sm-btn" data-mnav="info:all">All</button>
+            </div>
+          </div>
+          <div class="hl-strip" id="infoHighlightStrip"></div>
+          <div class="hl-editor-list" id="highlightEditorList" hidden></div>
+          <button class="add primary" id="addh" hidden>+ Add map highlight</button>
         </section>
 
         <section class="panel" id="ticketsPanel">

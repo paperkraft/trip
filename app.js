@@ -32,6 +32,11 @@
       { title: 'Bhubaneshwar → Tirupati', mode: 'Train', from: 'BBS', to: 'TPTY', when: '12 Jan · Departure', ref: 'SF Express', status: 'booked', cost: 3746.39 },
       { title: 'Tirupati → Kolhapur', mode: 'Train', from: 'TPTY', to: 'KOP', when: '15 Jan · Return', ref: 'Haripriya Exp', status: 'pending', cost: 3044.09 },
     ],
+    highlights: [
+      { id: 'hl-1', name: 'Jagannath Temple', place: 'Puri, Odisha', lat: 19.8049, lng: 85.8179, photo: 'assets/puri.jpg', note: 'Shree Jagannath Darshan' },
+      { id: 'hl-2', name: 'Konark Sun Temple', place: 'Konark, Odisha', lat: 19.8876, lng: 86.0945, photo: 'assets/konark.jpg', note: 'UNESCO Heritage Stone Chariot' },
+      { id: 'hl-3', name: 'Tirumala Temple', place: 'Tirupati, Andhra Pradesh', lat: 13.6833, lng: 79.3472, photo: 'assets/tirumala.jpg', note: 'Special Entry Darshan' },
+    ],
   };
 
   const MODE_ICONS = {
@@ -97,6 +102,17 @@
           ref: tk.ref || '',
           status: tk.status === 'booked' ? 'booked' : 'pending',
           cost: tk.cost ?? 0,
+        }))
+      : [],
+    highlights: Array.isArray(t.highlights)
+      ? t.highlights.map((h, i) => ({
+          id: h.id || `hl-${i + 1}`,
+          name: h.name || '',
+          place: h.place || '',
+          lat: h.lat === '' || h.lat == null ? '' : Number(h.lat),
+          lng: h.lng === '' || h.lng == null ? '' : Number(h.lng),
+          photo: h.photo || '',
+          note: h.note || '',
         }))
       : [],
   });
@@ -183,6 +199,11 @@
   let promptedOnce = false;
   let activeTab = 'overview';
   let ticketFilter = 'all';
+  let pickingHighlightIdx = null;
+  const mapState = {
+    ov: { map: null, layer: null, markers: [], step: 0, showAll: false },
+    info: { map: null, layer: null, markers: [], step: 0, showAll: false },
+  };
   let PIN = isAdminRoute ? (localStorage.getItem('trip-pin') || '') : '';
 
   function showToast(msg) {
@@ -237,6 +258,14 @@
     document.querySelectorAll('[data-tab]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === tab);
     });
+    if (tab === 'overview' || tab === 'info') {
+      const key = tab === 'overview' ? 'ov' : 'info';
+      const elId = tab === 'overview' ? 'ovMap' : 'infoMap';
+      requestAnimationFrame(() => {
+        const S = cur();
+        if (S) syncMap(key, elId, S.highlights);
+      });
+    }
   }
 
   function updateAuthUi() {
@@ -256,8 +285,14 @@
     $('addm').hidden = !canEdit;
     $('adde').hidden = !canEdit;
     $('addt').hidden = !canEdit;
+    $('addh').hidden = !canEdit;
+    $('highlightEditorList').hidden = !canEdit;
     $('rst').hidden = !canEdit;
     $('deltrip').hidden = !canEdit || STORE.trips.length <= 1;
+    $('mapSubHint').textContent = canEdit
+      ? 'Add locations with photos, search by place name, or tap "Pick on map"'
+      : 'Photo pins along your trip route';
+    if (!canEdit) setPickMode(null);
     $('ticketSubHint').textContent = canEdit
       ? 'Mark tickets Booked or Pending — updates save straight to the database'
       : 'Live booking status updated by admin';
@@ -453,6 +488,316 @@
     $('infoDetailBox').innerHTML = html;
   }
 
+  function validCoords(h) {
+    const lat = parseFloat(h.lat);
+    const lng = parseFloat(h.lng);
+    return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  }
+
+  function setPickMode(idx) {
+    pickingHighlightIdx = idx;
+    const S = cur();
+    const box = $('infoMap');
+    const bar = $('mapPickBar');
+    if (idx === null || !S || !S.highlights[idx]) {
+      box.classList.remove('picking');
+      bar.hidden = true;
+      return;
+    }
+    const h = S.highlights[idx];
+    $('mapPickMsg').textContent = `Tap anywhere on the map to set pin for "${h.name || h.place || 'Highlight #' + (idx + 1)}"`;
+    bar.hidden = false;
+    box.classList.add('picking');
+  }
+
+  function ensureMap(key, elId) {
+    if (typeof L === 'undefined') return null;
+    const st = mapState[key];
+    const el = $(elId);
+    if (!el) return null;
+    if (!st.map) {
+      st.map = L.map(el, { zoomControl: true, scrollWheelZoom: false }).setView([18.5, 78.9], 5);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap',
+        maxZoom: 18,
+      }).addTo(st.map);
+      st.layer = L.layerGroup().addTo(st.map);
+      if (key === 'info') {
+        st.map.on('click', ev => {
+          if (pickingHighlightIdx === null || !(isAdminRoute && isAdmin)) return;
+          const S = cur();
+          const h = S && S.highlights[pickingHighlightIdx];
+          if (!h) return;
+          h.lat = +ev.latlng.lat.toFixed(5);
+          h.lng = +ev.latlng.lng.toFixed(5);
+          const pickedName = h.name || h.place || 'Location';
+          setPickMode(null);
+          rows(true);
+          showToast(`Pinned ${pickedName}`);
+        });
+      }
+    }
+    return st;
+  }
+
+  function bearingDeg(a, b) {
+    const rad = Math.PI / 180;
+    const lat1 = a[0] * rad;
+    const lat2 = b[0] * rad;
+    const dLng = (b[1] - a[1]) * rad;
+    const y = Math.sin(dLng) * Math.cos(lat2);
+    const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+    return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  }
+
+  function addDirectionArrow(layer, pos, deg) {
+    const html = `<div class="map-dir-arrow"><svg viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2l7 18-7-4-7 4z"/></svg></div>`;
+    const icon = L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] });
+    L.marker(pos, { icon, interactive: false }).addTo(layer);
+  }
+
+  function updateMapNav(key, highlights) {
+    const st = mapState[key];
+    const nav = $(key + 'MapNav');
+    const lbl = $(key + 'MapStep');
+    if (!nav || !lbl) return;
+    const valid = (highlights || []).map((h, idx) => ({ h, idx })).filter(x => validCoords(x.h));
+    if (!valid.length) {
+      nav.hidden = true;
+      return;
+    }
+    nav.hidden = false;
+    if (st.showAll) {
+      lbl.textContent = `Showing all ${valid.length} stops`;
+      return;
+    }
+    const pos = Math.max(0, Math.min(st.step, valid.length - 1));
+    st.step = pos;
+    const curStop = valid[pos].h;
+    const nextStop = valid[pos + 1] ? valid[pos + 1].h : null;
+    const curName = curStop.name || curStop.place || `Stop ${pos + 1}`;
+    lbl.textContent = nextStop
+      ? `${pos + 1}/${valid.length}: ${curName} → ${nextStop.name || nextStop.place || `Stop ${pos + 2}`}`
+      : `${pos + 1}/${valid.length}: ${curName} (Final stop)`;
+  }
+
+  function focusMapStep(key, validIdx, openPopup = true) {
+    const S = cur();
+    if (!S) return;
+    const st = mapState[key];
+    const valid = (S.highlights || []).map((h, idx) => ({ h, idx })).filter(x => validCoords(x.h));
+    if (!valid.length) return;
+    st.showAll = false;
+    st.step = Math.max(0, Math.min(validIdx, valid.length - 1));
+    const target = valid[st.step];
+    const marker = st.markers[target.idx];
+    if (st.map && marker) {
+      st.map.flyTo(marker.getLatLng(), 12, { duration: 0.6 });
+      if (openPopup) marker.openPopup();
+    }
+    updateMapNav(key, S.highlights);
+    renderHighlightStrip(key === 'ov' ? 'ovHighlightStrip' : 'infoHighlightStrip', S.highlights, key);
+  }
+
+  function syncMap(key, elId, highlights) {
+    const st = ensureMap(key, elId);
+    if (!st) return;
+    st.layer.clearLayers();
+    st.markers = [];
+
+    const valid = (highlights || []).map((h, idx) => ({ h, idx })).filter(x => validCoords(x.h));
+    if (valid.length >= 2) {
+      const pts = valid.map(x => [Number(x.h.lat), Number(x.h.lng)]);
+      L.polyline(pts, { color: '#2563eb', weight: 3.5, dashArray: '8 7', opacity: 0.85 }).addTo(st.layer);
+
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        const deg = bearingDeg(a, b);
+        const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (dist > 0.08) {
+          const tNear = Math.min(0.42, 0.038 / dist);
+          addDirectionArrow(st.layer, [a[0] + (b[0] - a[0]) * tNear, a[1] + (b[1] - a[1]) * tNear], deg);
+        }
+        if (dist > 0.01) {
+          addDirectionArrow(st.layer, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], deg);
+        }
+      }
+    }
+
+    const bounds = [];
+    valid.forEach(({ h, idx }, stopPos) => {
+      const lat = Number(h.lat);
+      const lng = Number(h.lng);
+      bounds.push([lat, lng]);
+      const fb = initials(h.name || h.place || 'Stop');
+      const pinHtml = `<div class="map-pin">
+        <div class="map-pin-frame">
+          ${h.photo ? `<img src="${esc(h.photo)}" alt="${esc(h.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` : ''}
+          <span class="map-pin-fb" style="${h.photo ? 'display:none' : 'display:flex'}">${esc(fb)}</span>
+        </div>
+        <span class="map-pin-num">${stopPos + 1}</span>
+        <span class="map-pin-lbl">${esc(h.name || h.place || 'Stop')}</span>
+      </div>`;
+      const icon = L.divIcon({ className: '', html: pinHtml, iconSize: [0, 0], iconAnchor: [0, 0] });
+      const marker = L.marker([lat, lng], { icon }).addTo(st.layer);
+      const nextStop = valid[stopPos + 1] ? valid[stopPos + 1].h : null;
+      const popHtml = `<div class="map-popup">
+        ${h.photo ? `<img src="${esc(h.photo)}" alt="${esc(h.name)}" onerror="this.style.display='none'">` : ''}
+        <strong>${stopPos + 1}. ${esc(h.name || 'Highlight')}</strong>
+        ${h.place ? `<small>${esc(h.place)}</small>` : ''}
+        ${h.note ? `<p>${esc(h.note)}</p>` : ''}
+        ${nextStop ? `<small style="color:#2563eb;font-weight:700;margin-top:6px">Next &rarr; ${esc(nextStop.name || nextStop.place)}</small>` : ''}
+      </div>`;
+      marker.bindPopup(popHtml, { offset: [0, -44] });
+      marker.on('click', () => {
+        st.showAll = false;
+        st.step = stopPos;
+        updateMapNav(key, highlights);
+        renderHighlightStrip(key === 'ov' ? 'ovHighlightStrip' : 'infoHighlightStrip', highlights, key);
+      });
+      st.markers[idx] = marker;
+    });
+
+    if (st.step >= valid.length) st.step = 0;
+    updateMapNav(key, highlights);
+
+    setTimeout(() => {
+      if (!st.map) return;
+      st.map.invalidateSize();
+      if (!bounds.length) {
+        st.map.setView([18.5, 78.9], 5);
+      } else if (st.showAll && bounds.length > 1) {
+        st.map.fitBounds(bounds, { padding: [46, 46], maxZoom: 13 });
+      } else {
+        const targetPos = bounds[Math.max(0, Math.min(st.step, bounds.length - 1))];
+        st.map.setView(targetPos, 12);
+      }
+    }, 60);
+  }
+
+  function renderHighlightStrip(elId, highlights, mapKey) {
+    const el = $(elId);
+    const list = (highlights || []).map((h, idx) => ({ h, idx })).filter(x => x.h.name || x.h.place || validCoords(x.h));
+    if (!list.length) {
+      el.innerHTML = '<p class="hint" style="margin:4px 0 0">No trip highlights added yet.</p>';
+      return;
+    }
+    const valid = list.filter(x => validCoords(x.h));
+    const st = mapState[mapKey || 'ov'];
+    const activeValid = !st.showAll && valid[st.step] ? valid[st.step].idx : -1;
+    el.innerHTML = list
+      .map(({ h, idx }) => {
+        const fb = initials(h.name || h.place || 'Stop');
+        const vPos = valid.findIndex(v => v.idx === idx);
+        const stepNum = vPos >= 0 ? `${vPos + 1}. ` : '';
+        return `<button type="button" class="hl-chip${idx === activeValid ? ' active' : ''}" data-hfocus="${idx}">
+          ${h.photo
+            ? `<img class="hl-chip-img" src="${esc(h.photo)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex'"><span class="hl-chip-fb" style="display:none">${esc(fb)}</span>`
+            : `<span class="hl-chip-fb">${esc(fb)}</span>`}
+          <span><strong>${esc(stepNum + (h.name || 'Highlight'))}</strong><small>${esc(h.place || (validCoords(h) ? `${h.lat}, ${h.lng}` : 'No coordinates'))}</small></span>
+        </button>`;
+      })
+      .join('');
+  }
+
+  function renderHighlightEditor(S, canEdit) {
+    const box = $('highlightEditorList');
+    if (!canEdit) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    box.hidden = false;
+    if (!S.highlights.length) {
+      box.innerHTML = '<p class="hint" style="margin:0">No map highlights yet. Click "+ Add map highlight" to add places with photos.</p>';
+      return;
+    }
+    box.innerHTML = S.highlights
+      .map((h, idx) => {
+        const fb = initials(h.name || h.place || 'Stop');
+        return `<div class="hl-edit-card">
+          <div class="hl-edit-grid">
+            <div class="hl-thumb">${h.photo ? `<img src="${esc(h.photo)}" alt="">` : esc(fb)}</div>
+            <label class="f">Location name<input data-h="${idx}" data-k="name" value="${esc(h.name)}" placeholder="e.g. Tirumala Temple"></label>
+            <label class="f">City / Place<input data-h="${idx}" data-k="place" value="${esc(h.place)}" placeholder="e.g. Tirupati, AP"></label>
+            <label class="f">Latitude<input data-h="${idx}" data-k="lat" class="num" type="number" step="any" value="${esc(h.lat)}" placeholder="13.6833"></label>
+            <label class="f">Longitude<input data-h="${idx}" data-k="lng" class="num" type="number" step="any" value="${esc(h.lng)}" placeholder="79.3472"></label>
+            <label class="f" style="grid-column:1 / -1">Photo URL or upload below<input data-h="${idx}" data-k="photo" value="${esc(h.photo)}" placeholder="Paste image URL or upload photo"></label>
+            <label class="f" style="grid-column:1 / -1">Short highlight note<input data-h="${idx}" data-k="note" value="${esc(h.note)}" placeholder="e.g. Special Entry Darshan / UNESCO Chariot"></label>
+            <div class="hl-actions">
+              <button type="button" class="sm-btn" data-hfind="${idx}">Find on map</button>
+              <button type="button" class="sm-btn" data-hpick="${idx}">Pick on map</button>
+              <button type="button" class="sm-btn" data-hup="${idx}">Upload photo</button>
+              <input type="file" accept="image/*" data-hfile="${idx}" hidden>
+            </div>
+          </div>
+          <button type="button" class="x hl-del" data-dh="${idx}" aria-label="Remove highlight">×</button>
+        </div>`;
+      })
+      .join('');
+  }
+
+  function renderHighlights(S, canEdit) {
+    const hasValid = S.highlights.some(validCoords);
+    $('ovMapPanel').hidden = !canEdit && !hasValid;
+    renderHighlightStrip('ovHighlightStrip', S.highlights, 'ov');
+    renderHighlightStrip('infoHighlightStrip', S.highlights, 'info');
+    renderHighlightEditor(S, canEdit);
+    if (activeTab === 'overview' && (hasValid || canEdit)) syncMap('ov', 'ovMap', S.highlights);
+    if (activeTab === 'info') syncMap('info', 'infoMap', S.highlights);
+  }
+
+  function compressImageFile(file, maxSize = 240) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read image'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Invalid image file'));
+        img.onload = () => {
+          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.78));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function geocodeHighlight(idx) {
+    const S = cur();
+    const h = S && S.highlights[idx];
+    if (!h) return;
+    const q = [h.name, h.place].filter(Boolean).join(', ');
+    if (!q) {
+      alert('Enter a Location name or City first.');
+      return;
+    }
+    showToast('Searching location…');
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+      const list = await r.json();
+      if (!Array.isArray(list) || !list.length) {
+        alert('Location not found. Try adding the city/state or use "Pick on map".');
+        return;
+      }
+      h.lat = +Number(list[0].lat).toFixed(5);
+      h.lng = +Number(list[0].lon).toFixed(5);
+      rows(true);
+      showToast('Location pinned on map');
+    } catch (e) {
+      alert('Could not search location right now. Use "Pick on map" instead.');
+    }
+  }
+
   function renderTicketCardView(tk) {
     const icon = MODE_ICONS[tk.mode] || '🎫';
     const fromCode = tk.from || tk.title || 'Start';
@@ -582,6 +927,7 @@
       .join('');
 
     renderTickets(S, canEdit);
+    renderHighlights(S, canEdit);
     calc(markDirty);
   }
 
@@ -770,6 +1116,10 @@
 
   $('tripsel').onchange = e => {
     currentTripId = e.target.value;
+    mapState.ov.step = 0;
+    mapState.ov.showAll = false;
+    mapState.info.step = 0;
+    mapState.info.showAll = false;
     syncUrl(currentTripId);
     syncSettingsInputs();
     rows(false);
@@ -831,6 +1181,7 @@
       members,
       exp: [],
       tickets: [],
+      highlights: [],
     };
     STORE.trips.unshift(next);
     STORE.activeId = next.id;
@@ -913,12 +1264,46 @@
         renderTickets(S, true);
       }
       calc(true);
+      return;
+    }
+    if (t.dataset.h != null) {
+      const idx = t.dataset.h;
+      S.highlights[idx][k] = t.value;
+      if (k === 'photo' || k === 'name' || k === 'place') {
+        const card = t.closest('.hl-edit-card');
+        const thumb = card && card.querySelector('.hl-thumb');
+        if (thumb) {
+          const h = S.highlights[idx];
+          const fb = initials(h.name || h.place || 'Stop');
+          thumb.innerHTML = h.photo ? `<img src="${esc(h.photo)}" alt="">` : esc(fb);
+        }
+      }
+      renderHighlightStrip('ovHighlightStrip', S.highlights, 'ov');
+      renderHighlightStrip('infoHighlightStrip', S.highlights, 'info');
+      if (activeTab === 'info') syncMap('info', 'infoMap', S.highlights);
+      save(true);
     }
   }
 
   document.addEventListener('input', e => handleFieldChange(e.target));
-  document.addEventListener('change', e => {
-    if (e.target.matches('select[data-t]')) handleFieldChange(e.target);
+  document.addEventListener('change', async e => {
+    if (e.target.matches('select[data-t]')) {
+      handleFieldChange(e.target);
+      return;
+    }
+    if (e.target.matches('input[data-hfile]') && e.target.files && e.target.files[0]) {
+      const idx = e.target.dataset.hfile;
+      const S = cur();
+      if (!S || !S.highlights[idx]) return;
+      try {
+        S.highlights[idx].photo = await compressImageFile(e.target.files[0], 240);
+        rows(true);
+        showToast('Photo added');
+      } catch (err) {
+        alert(err.message);
+      }
+      e.target.value = '';
+    }
   });
 
   document.addEventListener('click', e => {
@@ -942,6 +1327,41 @@
       return;
     }
 
+    const mnavBtn = e.target.closest('[data-mnav]');
+    if (mnavBtn) {
+      const [key, act] = mnavBtn.dataset.mnav.split(':');
+      const S = cur();
+      if (!S) return;
+      const valid = (S.highlights || []).map((h, idx) => ({ h, idx })).filter(x => validCoords(x.h));
+      if (!valid.length) return;
+      const st = mapState[key];
+      if (act === 'all') {
+        st.showAll = true;
+        if (st.map) {
+          st.map.closePopup();
+          st.map.fitBounds(valid.map(x => [Number(x.h.lat), Number(x.h.lng)]), { padding: [46, 46], maxZoom: 13 });
+        }
+        updateMapNav(key, S.highlights);
+        renderHighlightStrip(key === 'ov' ? 'ovHighlightStrip' : 'infoHighlightStrip', S.highlights, key);
+      } else {
+        const delta = Number(act);
+        const nextIdx = (st.step + delta + valid.length) % valid.length;
+        focusMapStep(key, nextIdx, true);
+      }
+      return;
+    }
+
+    const focusChip = e.target.closest('[data-hfocus]');
+    if (focusChip) {
+      const idx = Number(focusChip.dataset.hfocus);
+      const key = activeTab === 'overview' ? 'ov' : 'info';
+      const S = cur();
+      const valid = (S && S.highlights || []).map((h, i) => ({ h, i })).filter(x => validCoords(x.h));
+      const vIdx = valid.findIndex(v => v.i === idx);
+      if (vIdx >= 0) focusMapStep(key, vIdx, true);
+      return;
+    }
+
     if (!(isAdminRoute && isAdmin)) return;
     const d = e.target.dataset;
     const S = cur();
@@ -957,6 +1377,22 @@
     if (d.dt != null) {
       S.tickets.splice(d.dt, 1);
       rows(true);
+    }
+    if (d.dh != null) {
+      if (pickingHighlightIdx === Number(d.dh)) setPickMode(null);
+      S.highlights.splice(d.dh, 1);
+      rows(true);
+    }
+    if (d.hfind != null) {
+      geocodeHighlight(Number(d.hfind));
+    }
+    if (d.hpick != null) {
+      setPickMode(Number(d.hpick));
+      $('infoMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    if (d.hup != null) {
+      const inp = document.querySelector(`input[data-hfile="${d.hup}"]`);
+      if (inp) inp.click();
     }
   });
 
@@ -977,6 +1413,13 @@
     cur().tickets.push({ title: '', mode: 'Train', from: '', to: '', when: '', ref: '', status: 'pending', cost: 0 });
     rows(true);
   };
+  $('addh').onclick = () => {
+    if (!(isAdminRoute && isAdmin)) return;
+    const S = cur();
+    S.highlights.push({ id: 'hl-' + Date.now().toString(36), name: '', place: '', lat: '', lng: '', photo: '', note: '' });
+    rows(true);
+  };
+  $('mapPickCancel').onclick = () => setPickMode(null);
   $('rst').onclick = () => {
     if (!(isAdminRoute && isAdmin)) return;
     if (confirm('Reset only this trip to the sample data? Other saved trips will not be affected. Export Excel first to keep a backup.')) {
