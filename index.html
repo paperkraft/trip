@@ -18,48 +18,53 @@
   <script src="app.js" defer></script>
 </head>
 
-<body>
+<body class="viewer">
   <main>
     <header>
       <div>
         <h1 id="title">Trip Ledger</h1>
         <div class="sub">
-          <p class="hint" style="margin:0">Shared contributions, expenses and refunds.</p>
-          <span class="badge" id="roleBadge">View only · Owner: Vishal Sannake</span>
-          <span class="badge" id="st">Connecting to database…</span>
+          <p class="hint" id="subtitle" style="margin:0">Upcoming trip contributions, expenses and refunds.</p>
+          <span class="badge ok" id="roleBadge" hidden></span>
+          <span class="badge" id="st" hidden></span>
         </div>
       </div>
       <div class="tools">
         <button class="primary" id="exp">Export Excel</button>
         <button id="share">Share link</button>
         <button id="sync">Refresh</button>
-        <button id="authBtn">Admin login</button>
+        <button id="authBtn" hidden>Admin login</button>
         <button id="rst" hidden>Reset</button>
       </div>
     </header>
 
-    <section class="tripbar" aria-label="Trip switcher">
-      <label class="f tripbar-sel">Trip (saved &amp; backdated)<select id="tripsel"></select></label>
+    <section class="panel" id="emptyViewer" hidden>
+      <h2>No upcoming trips</h2>
+      <p class="hint">There are no upcoming trips scheduled right now.</p>
+    </section>
+
+    <section class="tripbar" id="tripbar" aria-label="Trip switcher" hidden>
+      <label class="f tripbar-sel"><span id="tripSelLabel">Upcoming trip</span><select id="tripsel"></select></label>
       <div class="tripbar-actions" id="tripAdminActions" hidden>
         <button class="primary" id="newtrip" type="button">+ New trip</button>
         <button id="deltrip" class="danger" type="button" hidden>Delete trip</button>
       </div>
     </section>
 
-    <div class="settings">
-      <label class="f" style="flex:2;min-width:200px">Trip name<input id="trip"></label>
-      <label class="f" style="flex:1;min-width:150px">Trip date<input id="tdate" type="date"></label>
-      <label class="f" style="flex:1;min-width:140px">Target per member (₹)<input id="target" class="num" type="number" inputmode="decimal" min="0"></label>
+    <div class="settings" id="settingsBar">
+      <label class="f" style="flex:2;min-width:200px">Trip name<input id="trip" readonly></label>
+      <label class="f" style="flex:1;min-width:150px">Trip date<input id="tdate" type="date" readonly></label>
+      <label class="f" style="flex:1;min-width:140px">Target per member (₹)<input id="target" class="num" type="number" inputmode="decimal" min="0" readonly></label>
     </div>
 
-    <section class="stub" aria-live="polite">
+    <section class="stub" id="stub" aria-live="polite">
       <div><small>Refund per member</small><b id="refund"></b></div>
       <div><small>Collected</small><b id="tc"></b></div>
       <div><small>Spent (Group + GST)</small><b id="te"></b></div>
       <div id="balbox"><small>Balance left</small><b id="bal"></b></div>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="membersPanel">
       <h2>Members and contributions</h2>
       <div class="scroll">
         <table id="mt">
@@ -90,7 +95,7 @@
       <button class="add" id="addm" hidden>+ Add member</button>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="expPanel">
       <h2>Expenditure</h2>
       <div class="scroll">
         <table id="et">
@@ -136,10 +141,11 @@
       </div>
     </form>
   </dialog>
+
   <dialog id="authModal" aria-labelledby="authTitle">
     <form id="authForm" class="modal-form">
       <h2 id="authTitle">Admin login</h2>
-      <p class="hint" style="margin:0">Only <strong>Vishal Sannake</strong> (Admin / Owner) can add or edit trips, members, and expenditures. Everyone else has view-only access.</p>
+      <p class="hint" style="margin:0">Sign in as <strong>Vishal Sannake</strong> (Admin / Owner) to manage upcoming &amp; backdated trips, members, and expenditures.</p>
       <label class="f">Admin PIN<input id="authPin" type="password" autocomplete="current-password" required placeholder="Enter Admin PIN"></label>
       <p class="err" id="authErr" hidden></p>
       <div class="modal-actions">

@@ -1,5 +1,5 @@
 // Vercel serverless function: stores trips in Upstash Redis.
-// Only the admin/owner (Vishal Sannake) with EDIT_PIN can create/edit/delete; everyone else is view-only.
+// Viewers (/) only receive upcoming trips; Admin (/admin, Vishal Sannake with EDIT_PIN) sees all trips and can edit.
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const KEY = 'trip:main';
@@ -25,6 +25,25 @@ function parseBody(req) {
     body = JSON.parse(body || '{}');
   }
   return body || {};
+}
+
+function todayIST() {
+  return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+}
+
+function filterUpcomingForViewer(data) {
+  if (!data) return null;
+  const today = todayIST();
+  const isUpcoming = t => !t.date || String(t.date) >= today;
+  if (Array.isArray(data.trips)) {
+    const trips = data.trips.filter(isUpcoming);
+    const activeId = trips.some(t => t.id === data.activeId) ? data.activeId : (trips[0] ? trips[0].id : null);
+    return { activeId, trips };
+  }
+  if (Array.isArray(data.members)) {
+    return isUpcoming(data) ? data : { activeId: null, trips: [] };
+  }
+  return data;
 }
 
 module.exports = async (req, res) => {
@@ -53,7 +72,7 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       const isAdmin = Boolean(pin && req.headers['x-pin'] === pin);
       return res.json({
-        data: cur.data,
+        data: isAdmin ? cur.data : filterUpcomingForViewer(cur.data),
         v: cur.v || 0,
         authConfigured: Boolean(pin),
         isAdmin,

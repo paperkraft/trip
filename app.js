@@ -1,8 +1,10 @@
 'use strict';
 
 (() => {
-  const KEY = 'trip-ledger-v1';
   const OWNER = 'Vishal Sannake';
+  const isAdminRoute = /^\/admin(\/|$)/i.test(location.pathname);
+  const KEY = isAdminRoute ? 'trip-ledger-v1' : 'trip-ledger-view-v1';
+
   const SAMPLE = {
     trip: 'Balaji January 2027',
     date: '2027-01-01',
@@ -30,6 +32,8 @@
     return `${d.getFullYear()}-${m}-${day}`;
   };
 
+  const isUpcomingTrip = t => !t.date || String(t.date) >= todayISO();
+
   const makeId = () => 'trip-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
 
   const cloneTrip = (t, id) => ({
@@ -41,16 +45,22 @@
     exp: Array.isArray(t.exp) ? t.exp.map(e => ({ ...e })) : [],
   });
 
-  function normalizeStore(raw) {
-    if (raw && Array.isArray(raw.trips) && raw.trips.length) {
-      const trips = raw.trips.map((t, idx) => cloneTrip(t, t.id || `trip-${idx + 1}`));
-      const activeId = trips.some(t => t.id === raw.activeId) ? raw.activeId : trips[0].id;
-      return { activeId, trips };
+  function normalizeStore(raw, allowEmpty = false) {
+    if (raw && Array.isArray(raw.trips)) {
+      if (raw.trips.length === 0 && allowEmpty) {
+        return { activeId: null, trips: [] };
+      }
+      if (raw.trips.length > 0) {
+        const trips = raw.trips.map((t, idx) => cloneTrip(t, t.id || `trip-${idx + 1}`));
+        const activeId = trips.some(t => t.id === raw.activeId) ? raw.activeId : trips[0].id;
+        return { activeId, trips };
+      }
     }
     if (raw && Array.isArray(raw.members)) {
       const first = cloneTrip(raw, 'trip-initial');
       return { activeId: first.id, trips: [first] };
     }
+    if (allowEmpty) return { activeId: null, trips: [] };
     const first = cloneTrip(SAMPLE, 'trip-initial');
     return { activeId: first.id, trips: [first] };
   }
@@ -59,14 +69,18 @@
   try {
     rawLocal = JSON.parse(localStorage.getItem(KEY));
   } catch (e) {}
-  let STORE = normalizeStore(rawLocal);
+  let STORE = normalizeStore(rawLocal, false);
+  if (!isAdminRoute) {
+    STORE.trips = STORE.trips.filter(isUpcomingTrip);
+    if (!STORE.trips.length) STORE.activeId = null;
+  }
 
   const requestedTripId = new URLSearchParams(location.search).get('trip');
   let currentTripId = STORE.trips.some(t => t.id === requestedTripId)
     ? requestedTripId
-    : STORE.activeId;
+    : (STORE.activeId || (STORE.trips[0] && STORE.trips[0].id) || null);
 
-  const cur = () => STORE.trips.find(t => t.id === currentTripId) || STORE.trips[0];
+  const cur = () => STORE.trips.find(t => t.id === currentTripId) || STORE.trips[0] || null;
 
   const $ = id => document.getElementById(id);
   const num = v => {
@@ -108,11 +122,19 @@
   let isAdmin = false;
   let authConfigured = true;
   let needsSeed = false;
-  let PIN = localStorage.getItem('trip-pin') || '';
+  let promptedOnce = false;
+  let PIN = isAdminRoute ? (localStorage.getItem('trip-pin') || '') : '';
 
   const setSt = (t, tone = '') => {
     const el = $('st');
-    el.textContent = t || '';
+    if (!t) {
+      el.hidden = true;
+      el.textContent = '';
+      el.className = 'badge';
+      return;
+    }
+    el.hidden = false;
+    el.textContent = t;
     el.className = 'badge' + (tone ? ' ' + tone : '');
   };
 
@@ -125,48 +147,61 @@
   const syncUrl = id => {
     try {
       const u = new URL(location.href);
-      u.searchParams.set('trip', id);
+      if (id) u.searchParams.set('trip', id);
+      else u.searchParams.delete('trip');
       history.replaceState(null, '', u);
     } catch (e) {}
   };
 
   function updateAuthUi() {
-    document.body.classList.toggle('viewer', !isAdmin);
-    const rb = $('roleBadge');
-    if (isAdmin) {
-      rb.textContent = `Admin: ${OWNER}`;
-      rb.className = 'badge ok';
-      $('authBtn').textContent = 'Lock admin';
-    } else {
-      rb.textContent = `View only · Owner: ${OWNER}`;
-      rb.className = 'badge';
-      $('authBtn').textContent = 'Admin login';
-    }
-    $('tripAdminActions').hidden = !isAdmin;
-    $('addm').hidden = !isAdmin;
-    $('adde').hidden = !isAdmin;
-    $('rst').hidden = !isAdmin;
-    $('deltrip').hidden = !isAdmin || STORE.trips.length <= 1;
+    const canEdit = isAdminRoute && isAdmin;
+    document.body.classList.toggle('viewer', !canEdit);
 
-    $('trip').readOnly = !isAdmin;
-    $('tdate').readOnly = !isAdmin;
-    $('target').readOnly = !isAdmin;
+    $('roleBadge').hidden = !canEdit;
+    if (canEdit) {
+      $('roleBadge').textContent = `Admin: ${OWNER}`;
+    }
+
+    $('authBtn').hidden = !isAdminRoute;
+    if (isAdminRoute) {
+      $('authBtn').textContent = canEdit ? 'Lock admin' : 'Admin login';
+    }
+
+    $('subtitle').textContent = canEdit
+      ? 'Manage upcoming and backdated trips, members, and expenditures.'
+      : 'Upcoming trip contributions, expenses and refunds.';
+
+    $('tripSelLabel').textContent = canEdit ? 'Trip (upcoming & backdated)' : 'Upcoming trip';
+    $('tripbar').hidden = !canEdit;
+    $('tripAdminActions').hidden = !canEdit;
+    $('addm').hidden = !canEdit;
+    $('adde').hidden = !canEdit;
+    $('rst').hidden = !canEdit;
+    $('deltrip').hidden = !canEdit || STORE.trips.length <= 1;
+
+    $('trip').readOnly = !canEdit;
+    $('tdate').readOnly = !canEdit;
+    $('target').readOnly = !canEdit;
   }
 
   function renderTripSelector() {
     const sel = $('tripsel');
+    const canEdit = isAdminRoute && isAdmin;
+    const S = cur();
     sel.innerHTML = STORE.trips
       .map(t => {
-        const label = (t.trip || 'Untitled Trip') + (t.date ? ` (${t.date})` : '') + ` — ${t.members.length} members`;
+        const tag = canEdit ? (isUpcomingTrip(t) ? ' · Upcoming' : ' · Backdated') : '';
+        const label = (t.trip || 'Untitled Trip') + (t.date ? ` (${t.date})` : '') + tag + ` — ${t.members.length} members`;
         return `<option value="${esc(t.id)}">${esc(label)}</option>`;
       })
       .join('');
-    sel.value = cur().id;
-    $('deltrip').hidden = !isAdmin || STORE.trips.length <= 1;
+    if (S) sel.value = S.id;
+    $('deltrip').hidden = !canEdit || STORE.trips.length <= 1;
   }
 
   function syncSettingsInputs() {
     const S = cur();
+    if (!S) return;
     $('trip').value = S.trip || '';
     $('tdate').value = S.date || '';
     $('target').value = S.target ?? 0;
@@ -175,14 +210,14 @@
   const save = (markDirty = true) => {
     cacheLocal();
     if (markDirty) dirty = true;
-    if (!ready || !dirty || !isAdmin) return;
+    if (!ready || !dirty || !(isAdminRoute && isAdmin)) return;
     clearTimeout(tmr);
     setSt('Saving to database…', 'warn');
     tmr = setTimeout(() => push(false), 700);
   };
 
   async function push(silent401 = false) {
-    if (!isAdmin) return;
+    if (!(isAdminRoute && isAdmin)) return;
     clearTimeout(tmr);
     try {
       const r = await fetch('/api/trip', {
@@ -196,7 +231,7 @@
         updateAuthUi();
         rows(false);
         if (!silent401) setSt(j.error || 'Admin access required', 'bad');
-        else setSt('View only', '');
+        else setSt('');
         return;
       }
       if (r.status === 409) {
@@ -220,9 +255,9 @@
   }
 
   async function loadFromDb(showLoading = true) {
-    if (showLoading) setSt('Syncing with database…', 'warn');
+    if (showLoading) setSt('Syncing…', 'warn');
     try {
-      const headers = PIN ? { 'x-pin': PIN } : {};
+      const headers = isAdminRoute && PIN ? { 'x-pin': PIN } : {};
       const r = await fetch('/api/trip', { cache: 'no-store', headers });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -235,7 +270,7 @@
       }
       V = j.v || 0;
       authConfigured = j.authConfigured !== false;
-      isAdmin = Boolean(j.isAdmin);
+      isAdmin = isAdminRoute && Boolean(j.isAdmin);
       if (!isAdmin && PIN) {
         PIN = '';
         localStorage.removeItem('trip-pin');
@@ -243,11 +278,16 @@
       updateAuthUi();
 
       if (j.data && (Array.isArray(j.data.trips) || Array.isArray(j.data.members))) {
-        STORE = normalizeStore(j.data);
+        STORE = normalizeStore(j.data, true);
+        if (!isAdmin) {
+          STORE.trips = STORE.trips.filter(isUpcomingTrip);
+        }
         const urlId = new URLSearchParams(location.search).get('trip');
         currentTripId = STORE.trips.some(t => t.id === urlId)
           ? urlId
-          : (STORE.trips.some(t => t.id === currentTripId) ? currentTripId : STORE.activeId);
+          : (STORE.trips.some(t => t.id === STORE.activeId)
+            ? STORE.activeId
+            : (STORE.trips[0] ? STORE.trips[0].id : null));
         cacheLocal();
         dirty = false;
         needsSeed = false;
@@ -255,7 +295,7 @@
         ready = true;
         syncSettingsInputs();
         rows(false);
-        setSt(isAdmin ? 'Saved to database' : 'Synced (view only)', 'ok');
+        setSt(isAdmin ? 'Saved to database' : '', isAdmin ? 'ok' : '');
       } else {
         ready = true;
         needsSeed = true;
@@ -265,8 +305,13 @@
           dirty = true;
           await push(true);
         } else {
-          setSt('View only (login as admin to initialize DB)', '');
+          setSt('');
         }
+      }
+
+      if (isAdminRoute && !isAdmin && !promptedOnce) {
+        promptedOnce = true;
+        openAuthModal();
       }
     } catch (e) {
       ready = true;
@@ -279,14 +324,35 @@
 
   const ro = v => `<span class="ro-val">${esc(v === '' || v == null ? '—' : v)}</span>`;
 
+  function setEmptyViewerState(empty) {
+    const canEdit = isAdminRoute && isAdmin;
+    $('emptyViewer').hidden = !empty;
+    $('tripbar').hidden = empty || !canEdit;
+    $('settingsBar').hidden = empty;
+    $('stub').hidden = empty;
+    $('membersPanel').hidden = empty;
+    $('expPanel').hidden = empty;
+    $('exp').hidden = empty;
+    $('share').hidden = empty;
+  }
+
   function rows(markDirty = true) {
+    const canEdit = isAdminRoute && isAdmin;
     const S = cur();
     updateAuthUi();
+
+    if (!S) {
+      setEmptyViewerState(true);
+      $('title').textContent = 'Trip Ledger';
+      document.title = 'Trip Ledger';
+      return;
+    }
+    setEmptyViewerState(false);
     renderTripSelector();
 
     $('mb').innerHTML = S.members
       .map((m, i) => {
-        if (!isAdmin) {
+        if (!canEdit) {
           return `<tr>
    <td class="idx">${i + 1}</td>
    <td class="full" data-label="Name">${ro(m.name)}</td>
@@ -310,7 +376,7 @@
 
     $('eb').innerHTML = S.exp
       .map((e, i) => {
-        if (!isAdmin) {
+        if (!canEdit) {
           return `<tr>
    <td class="full" data-label="Expense">${ro(e.name)}</td>
    <td class="n" data-label="Per head (₹)">${ro(inr(num(e.head)))}</td>
@@ -331,7 +397,9 @@
 
   function calc(markDirty = true) {
     const S = cur();
-    const T = isAdmin ? (S.target = num($('target').value)) : num(S.target);
+    if (!S) return;
+    const canEdit = isAdminRoute && isAdmin;
+    const T = canEdit ? (S.target = num($('target').value)) : num(S.target);
     let tc = 0;
     let tp = 0;
     S.members.forEach((m, i) => {
@@ -364,18 +432,7 @@
     save(markDirty);
   }
 
-  $('authBtn').onclick = () => {
-    if (isAdmin) {
-      if (dirty && !confirm('You have unsaved changes. Lock admin mode anyway?')) return;
-      PIN = '';
-      localStorage.removeItem('trip-pin');
-      isAdmin = false;
-      dirty = false;
-      updateAuthUi();
-      rows(false);
-      setSt('Locked (view only)', '');
-      return;
-    }
+  function openAuthModal() {
     const err = $('authErr');
     err.hidden = true;
     err.textContent = '';
@@ -386,12 +443,28 @@
     }
     const dlg = $('authModal');
     if (typeof dlg.showModal === 'function') {
-      dlg.showModal();
+      if (!dlg.open) dlg.showModal();
       $('authPin').focus();
     } else {
       const p = prompt(`Admin Login (${OWNER}) — Enter Admin PIN:`);
       if (p) verifyAdminPin(p);
     }
+  }
+
+  $('authBtn').onclick = () => {
+    if (!isAdminRoute) return;
+    if (isAdmin) {
+      if (dirty && !confirm('You have unsaved changes. Lock admin mode anyway?')) return;
+      PIN = '';
+      localStorage.removeItem('trip-pin');
+      isAdmin = false;
+      dirty = false;
+      updateAuthUi();
+      rows(false);
+      setSt('Admin locked', '');
+      return;
+    }
+    openAuthModal();
   };
 
   $('authCancel').onclick = () => $('authModal').close();
@@ -445,20 +518,20 @@
   };
 
   $('newtrip').onclick = () => {
-    if (!isAdmin) return;
+    if (!(isAdminRoute && isAdmin)) return;
     const S = cur();
     const dlg = $('newModal');
     $('ntName').value = '';
     $('ntDate').value = todayISO();
-    $('ntTarget').value = S.target || 0;
-    $('ntCopy').checked = true;
+    $('ntTarget').value = S ? S.target || 0 : 0;
+    $('ntCopy').checked = Boolean(S);
     if (typeof dlg.showModal === 'function') {
       dlg.showModal();
       $('ntName').focus();
     } else {
       const name = prompt('Enter new trip name:');
       if (!name || !name.trim()) return;
-      createNewTrip(name.trim(), todayISO(), S.target || 0, true);
+      createNewTrip(name.trim(), todayISO(), S ? S.target || 0 : 0, Boolean(S));
     }
   };
 
@@ -466,7 +539,7 @@
 
   $('newForm').onsubmit = e => {
     e.preventDefault();
-    if (!isAdmin) return;
+    if (!(isAdminRoute && isAdmin)) return;
     const name = $('ntName').value.trim();
     if (!name) return;
     createNewTrip(name, $('ntDate').value, num($('ntTarget').value), $('ntCopy').checked);
@@ -475,7 +548,7 @@
 
   function createNewTrip(name, date, target, copyMembers) {
     const prev = cur();
-    const members = copyMembers
+    const members = copyMembers && prev
       ? prev.members.map(m => ({ name: m.name, age: m.age, dob: m.dob, id: m.id || '', paid: 0 }))
       : [{ name: '', age: '', dob: '', id: '', paid: 0 }];
     const next = {
@@ -495,9 +568,9 @@
   }
 
   $('deltrip').onclick = () => {
-    if (!isAdmin || STORE.trips.length <= 1) return;
+    if (!(isAdminRoute && isAdmin) || STORE.trips.length <= 1) return;
     const S = cur();
-    if (!confirm(`Delete "${S.trip || 'Untitled Trip'}"? This will permanently remove it from the database.`)) return;
+    if (!S || !confirm(`Delete "${S.trip || 'Untitled Trip'}"? This will permanently remove it from the database.`)) return;
     STORE.trips = STORE.trips.filter(t => t.id !== S.id);
     STORE.activeId = STORE.trips[0].id;
     currentTripId = STORE.trips[0].id;
@@ -507,26 +580,27 @@
   };
 
   $('trip').oninput = e => {
-    if (!isAdmin) return;
+    if (!(isAdminRoute && isAdmin)) return;
     cur().trip = e.target.value;
     calc(true);
   };
   $('tdate').oninput = e => {
-    if (!isAdmin) return;
+    if (!(isAdminRoute && isAdmin)) return;
     cur().date = e.target.value;
     calc(true);
   };
   $('target').oninput = () => {
-    if (!isAdmin) return;
+    if (!(isAdminRoute && isAdmin)) return;
     calc(true);
   };
 
   document.addEventListener('input', e => {
-    if (!isAdmin) return;
+    if (!(isAdminRoute && isAdmin)) return;
     const t = e.target;
     const k = t.dataset.k;
     if (!k) return;
     const S = cur();
+    if (!S) return;
     if (t.dataset.m != null) {
       const idx = t.dataset.m;
       S.members[idx][k] = t.value;
@@ -544,9 +618,10 @@
   });
 
   document.addEventListener('click', e => {
-    if (!isAdmin) return;
+    if (!(isAdminRoute && isAdmin)) return;
     const d = e.target.dataset;
     const S = cur();
+    if (!S) return;
     if (d.dm != null) {
       S.members.splice(d.dm, 1);
       rows(true);
@@ -558,17 +633,17 @@
   });
 
   $('addm').onclick = () => {
-    if (!isAdmin) return;
+    if (!(isAdminRoute && isAdmin)) return;
     cur().members.push({ name: '', age: '', dob: '', id: '', paid: 0 });
     rows(true);
   };
   $('adde').onclick = () => {
-    if (!isAdmin) return;
+    if (!(isAdminRoute && isAdmin)) return;
     cur().exp.push({ name: '', head: 0, group: 0, notes: '' });
     rows(true);
   };
   $('rst').onclick = () => {
-    if (!isAdmin) return;
+    if (!(isAdminRoute && isAdmin)) return;
     if (confirm('Reset only this trip to the sample data? Other saved trips will not be affected. Export Excel first to keep a backup.')) {
       const idx = STORE.trips.findIndex(t => t.id === cur().id);
       const resetTrip = cloneTrip(SAMPLE, cur().id);
@@ -578,13 +653,14 @@
     }
   };
   $('sync').onclick = () => {
-    if (isAdmin && dirty && !conflict) return push(false);
+    if (isAdminRoute && isAdmin && dirty && !conflict) return push(false);
     conflict = false;
     loadFromDb(true);
   };
   $('share').onclick = async () => {
     const S = cur();
-    const u = new URL(location.href);
+    if (!S) return;
+    const u = new URL('/', location.origin);
     u.searchParams.set('trip', S.id);
     const url = u.toString();
     const title = S.trip || 'Trip Ledger';
@@ -611,6 +687,7 @@
 
   $('exp').onclick = () => {
     const S = cur();
+    if (!S) return;
     const T = num(S.target);
     const mLen = S.members.length;
     const eLen = S.exp.length;
@@ -688,11 +765,11 @@
   };
 
   window.addEventListener('online', () => {
-    if (isAdmin && dirty) push(false);
+    if (isAdminRoute && isAdmin && dirty) push(false);
     else loadFromDb(false);
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && isAdmin && dirty) push(true);
+    if (document.visibilityState === 'hidden' && isAdminRoute && isAdmin && dirty) push(true);
   });
 
   syncSettingsInputs();

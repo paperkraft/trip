@@ -1,0 +1,8 @@
+{
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/admin/:file(styles\\.css|app\\.js|manifest\\.webmanifest|icon\\.svg)", "destination": "/:file" },
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/admin/(.*)", "destination": "/index.html" }
+  ]
+}
