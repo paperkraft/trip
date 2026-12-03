@@ -32,7 +32,7 @@ input{font:inherit;color:var(--ink);border:1px solid var(--line);background:#fff
 .stub .neg b{color:#ffb4ab}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:24px}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:620px}
+table{border-collapse:collapse;width:100%;min-width:740px}
 th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:4px 6px}
 td{padding:4px 3px;vertical-align:middle}
 td.n{text-align:right;font-variant-numeric:tabular-nums;padding-right:8px}
@@ -74,9 +74,9 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);padding-top:8px}
 <section class="panel">
   <h2>Members and contributions</h2>
   <div class="scroll"><table>
-    <thead><tr><th>#</th><th>Name</th><th style="width:70px">Age</th><th style="width:130px">Date of birth</th><th style="width:130px">Contribution (₹)</th><th style="width:100px">Pending (₹)</th><th style="width:36px"></th></tr></thead>
+    <thead><tr><th>#</th><th>Name</th><th style="width:70px">Age</th><th style="width:130px">Date of birth</th><th style="width:165px">Identity No.</th><th style="width:130px">Contribution (₹)</th><th style="width:100px">Pending (₹)</th><th style="width:36px"></th></tr></thead>
     <tbody id="mb"></tbody>
-    <tfoot><tr><td></td><td colspan="3">Total contribution</td><td class="n" id="mtc"></td><td class="n" id="mtp"></td><td></td></tr></tfoot>
+    <tfoot><tr><td></td><td colspan="4">Total contribution</td><td class="n" id="mtc"></td><td class="n" id="mtp"></td><td></td></tr></tfoot>
   </table></div>
   <button class="add" id="addm">Add member</button>
 </section>
@@ -96,7 +96,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);padding-top:8px}
 <script>
 const KEY='trip-ledger-v1';
 const SAMPLE={trip:'Balaji January 2027',target:4000,
-members:[['Nilesh Patil',33,'10-06-1994',4000],['Vishal Sannake',33,'12-10-1993',4000],['Rohit Chandrakude',26,'26-02-2001',4000],['Vidyanand Javalikar',20,'12-07-2007',4000],['Sameer Momin',32,'28-11-1995',4000],['Pramod Patil',33,'22-11-1994',4000]].map(m=>({name:m[0],age:m[1],dob:m[2],paid:m[3]})),
+members:[['Nilesh Patil',33,'10-06-1994',4000],['Vishal Sannake',33,'12-10-1993',4000],['Rohit Chandrakude',26,'26-02-2001',4000],['Vidyanand Javalikar',20,'12-07-2007',4000],['Sameer Momin',32,'28-11-1995',4000],['Pramod Patil',33,'22-11-1994',4000]].map(m=>({name:m[0],age:m[1],dob:m[2],id:'',paid:m[3]})),
 exp:[['Darshan Pass',300,1800,'6 members'],['Hubballi to Khurda Road',655,4076.39,'3944.50 + 667.25 - 535.36'],['Bhubaneshwar to Tirupati',600,3746.39,'3614.50 + 612.25 - 480.36'],['Tirupati to Kolhapur',480,3044.09,'2912.20 + 509.95 - 378.06']].map(e=>({name:e[0],head:e[1],group:e[2],notes:e[3]}))};
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -124,6 +124,7 @@ function rows(){
    <td><input data-m="${i}" data-k="name" value="${esc(m.name)}" aria-label="Name"></td>
    <td><input data-m="${i}" data-k="age" class="num" value="${esc(m.age)}" aria-label="Age"></td>
    <td><input data-m="${i}" data-k="dob" value="${esc(m.dob)}" placeholder="DD-MM-YYYY" aria-label="Date of birth"></td>
+   <td><input data-m="${i}" data-k="id" value="${esc(m.id)}" placeholder="Aadhar / ID no." aria-label="Identity number"></td>
    <td><input data-m="${i}" data-k="paid" class="num" type="number" min="0" value="${m.paid}" aria-label="Contribution"></td>
    <td class="n" id="p${i}"></td>
    <td><button class="x" data-dm="${i}" aria-label="Remove member">×</button></td></tr>`).join('');
@@ -164,7 +165,7 @@ document.addEventListener('click',e=>{
   if(d.dm!=null){S.members.splice(d.dm,1);rows()}
   if(d.de!=null){S.exp.splice(d.de,1);rows()}
 });
-$('addm').onclick=()=>{S.members.push({name:'',age:'',dob:'',paid:0});rows()};
+$('addm').onclick=()=>{S.members.push({name:'',age:'',dob:'',id:'',paid:0});rows()};
 $('adde').onclick=()=>{S.exp.push({name:'',head:0,group:0,notes:''});rows()};
 $('rst').onclick=()=>{if(confirm('Reset to the sample trip? Your current data will be lost. Export first to keep it.')){S=JSON.parse(JSON.stringify(SAMPLE));$('trip').value=S.trip;$('target').value=S.target;rows()}};
 
@@ -174,11 +175,11 @@ $('exp').onclick=()=>{
   const r=Math.max(S.members.length,S.exp.length),a=[
    ['Trip Contribution Expenditure'],
    ['Trip / Month:',S.trip,'','Target per member (₹):','',T],[],
-   ['Sr No.','Name','Age','Date of Birth','Contribution (₹)','Pending (₹)','','Expenditure','Per head (₹)','Group + GST (₹)','Notes']];
+   ['Sr No.','Name','Age','Date of Birth','Identity No.','Contribution (₹)','Pending (₹)','','Expenditure','Per head (₹)','Group + GST (₹)','Notes']];
   for(let i=0;i<r;i++){const m=S.members[i],e=S.exp[i];
-   a.push([m?i+1:'',m?m.name:'',m?m.age:'',m?m.dob:'',m?num(m.paid):'',m?Math.max(T-num(m.paid),0):'','',e?e.name:'',e?num(e.head):'',e?num(e.group):'',e?e.notes:''])}
-  a.push([],['','Total Contribution','','',tc,'','','Total Expenditure',eh,eg],
-   ['','Balance (Contribution – Expenditure)','','',bal],['','Members','','',n],['','Balance refund per member','','',n?+(bal/n).toFixed(2):0]);
+   a.push([m?i+1:'',m?m.name:'',m?m.age:'',m?m.dob:'',m?String(m.id||''):'',m?num(m.paid):'',m?Math.max(T-num(m.paid),0):'','',e?e.name:'',e?num(e.head):'',e?num(e.group):'',e?e.notes:''])}
+  a.push([],['','Total Contribution','','','',tc,'','','Total Expenditure',eh,eg],
+   ['','Balance (Contribution – Expenditure)','','','',bal],['','Members','','','',n],['','Balance refund per member','','','',n?+(bal/n).toFixed(2):0]);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),'Trip');
   XLSX.writeFile(wb,(S.trip||'trip').replace(/[^\w\- ]+/g,'')+'.xlsx');
 };
@@ -190,11 +191,16 @@ $('imp').onchange=async e=>{
     const a=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
     const h=a.findIndex(r=>String(r[0]).trim().toLowerCase().startsWith('sr no'));
     if(h<0)throw new Error('Header row "Sr No." not found');
+    const hr=a[h];
+    const idCol=hr.findIndex(c=>/identity|aadhar|aadhaar/i.test(String(c)));
+    const paidCol=hr.findIndex(c=>/^contribution/i.test(String(c).trim()));
+    const expCol=hr.findIndex(c=>/^expenditure$/i.test(String(c).trim()));
+    const pc=paidCol>=0?paidCol:(idCol>=0?5:4),ec=expCol>=0?expCol:(idCol>=0?8:7);
     const t=a.find(r=>String(r[0]).toLowerCase().startsWith('trip'));
     const N={trip:t?String(t[1]):S.trip,target:t?(num(t[5])||num(t[4])||S.target):S.target,members:[],exp:[]};
     for(let i=h+1;i<a.length;i++){const r=a[i];
-      if(r[1]!==''&&r[0]!==''&&!isNaN(num(r[0])))N.members.push({name:String(r[1]),age:r[2],dob:String(r[3]),paid:num(r[4])});
-      if(r[7]!==''&&!/^total/i.test(String(r[7])))N.exp.push({name:String(r[7]),head:num(r[8]),group:num(r[9]),notes:String(r[10])});}
+      if(r[1]!==''&&r[0]!==''&&!isNaN(num(r[0])))N.members.push({name:String(r[1]),age:r[2],dob:String(r[3]),id:idCol>=0?String(r[idCol]??''):'',paid:num(r[pc])});
+      if(r[ec]!==''&&!/^total/i.test(String(r[ec])))N.exp.push({name:String(r[ec]),head:num(r[ec+1]),group:num(r[ec+2]),notes:String(r[ec+3])});}
     S=N;$('trip').value=S.trip;$('target').value=S.target;rows();
   }catch(err){alert('Could not import: '+err.message)}
   e.target.value='';
