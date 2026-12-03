@@ -10,8 +10,9 @@
   <meta name="apple-mobile-web-app-title" content="SV Trips">
   <title>SV Trips</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="icon" href="logo.png" type="image/png">
+  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="apple-touch-startup-image" href="logo.png">
   <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
@@ -19,10 +20,16 @@
 </head>
 
 <body class="viewer">
+  <div class="splash" id="splash" aria-hidden="true">
+    <img src="logo.png" alt="SV Trips" width="112" height="112">
+    <div class="splash-title">SV Trips</div>
+    <div class="splash-sub">Group Trip Planner</div>
+  </div>
+
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <img class="brand-ico" src="icon.svg" alt="" width="36" height="36">
+        <img class="brand-ico" src="logo.png" alt="SV Trips" width="36" height="36">
         <div class="brand-text">
           <div class="title-row">
             <h1>SV Trips</h1>

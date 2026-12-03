@@ -4,13 +4,13 @@
   "description": "Friends group trip planner for contributions, expenses, and ticket bookings",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f3f6fb",
+  "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

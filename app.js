@@ -1111,8 +1111,21 @@
     if (document.visibilityState === 'hidden' && isAdminRoute && isAdmin && dirty) push(true);
   });
 
+  function hideSplash() {
+    const sp = $('splash');
+    if (sp && !sp.classList.contains('hide')) sp.classList.add('hide');
+  }
+
+  const splashStart = Date.now();
+  const dismissSplash = () => {
+    const elapsed = Date.now() - splashStart;
+    const wait = Math.max(0, 500 - elapsed);
+    setTimeout(hideSplash, wait);
+  };
+  setTimeout(hideSplash, 1200);
+
   switchTab('overview');
   syncSettingsInputs();
   rows(false);
-  loadFromDb(true);
+  loadFromDb(true).finally(dismissSplash);
 })();
