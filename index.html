@@ -173,7 +173,7 @@
                   <h2>Trip Highlights Map</h2>
                   <p class="hint" style="margin:0">Tap any photo pin to view highlight details</p>
                 </div>
-                <button type="button" class="link-btn" data-jump="info">All stops &rarr;</button>
+                <button type="button" class="link-btn mob-hide-viewer" data-jump="info">All stops &rarr;</button>
               </div>
               <div class="map-box" id="ovMap"></div>
               <div class="map-legend" id="ovMapLegend" hidden>
@@ -194,7 +194,7 @@
             <section class="panel">
               <div class="sec-head">
                 <h2>Trip Info</h2>
-                <button type="button" class="link-btn" data-jump="info">Details &rarr;</button>
+                <button type="button" class="link-btn mob-hide-viewer" data-jump="info">Details &rarr;</button>
               </div>
               <div class="info-summary" id="ovInfoBox"></div>
             </section>
@@ -315,7 +315,7 @@
 
       <!-- TRIP INFO & TICKETS TAB -->
       <section class="tab-pane" id="pane-info" hidden>
-        <section class="panel">
+        <section class="panel" id="infoDetailPanel">
           <div class="sec-head">
             <div>
               <h2>Trip Information</h2>
@@ -388,7 +388,7 @@
         <button type="button" class="sm-btn" id="authBtn" hidden>Admin login</button>
         <button type="button" class="sm-btn danger" id="rst" hidden>Reset</button>
       </div>
-      <a href="/admin" id="adminLink">Admin</a>
+      <a href="/admin" id="adminLink">SV</a>
     </footer>
   </main>
 

@@ -1639,6 +1639,12 @@ dialog::backdrop {
     display: contents;
   }
 
+  #infoDetailPanel,
+  body.viewer #highlightsPanel,
+  body.viewer .mob-hide-viewer {
+    display: none;
+  }
+
   input,
   select,
   textarea {
