@@ -1,4 +1,4 @@
-const CACHE = 'sv-trips-v4';
+const CACHE = 'sv-trips-v5';
 const ASSETS = [
   '/',
   '/index.html',

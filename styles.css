@@ -1625,6 +1625,20 @@ dialog::backdrop {
     height: 310px;
   }
 
+  .map-nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .map-nav-lbl {
+    display: none;
+  }
+
+  .map-nav-right {
+    display: contents;
+  }
+
   input,
   select,
   textarea {
