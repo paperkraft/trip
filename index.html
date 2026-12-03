@@ -19,29 +19,45 @@
 </head>
 
 <body class="viewer">
-  <main>
-    <header>
-      <div>
-        <h1 id="title">Trip Ledger</h1>
-        <div class="sub">
-          <p class="hint" id="subtitle" style="margin:0">Upcoming trip contributions, expenses and refunds.</p>
-          <span class="badge ok" id="roleBadge" hidden></span>
-          <span class="badge" id="st" hidden></span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img class="brand-ico" src="icon.svg" alt="" width="34" height="34">
+        <div class="brand-text">
+          <h1 id="title">Trip Ledger</h1>
+          <div class="sub">
+            <p class="hint" id="subtitle" style="margin:0" hidden></p>
+            <span class="badge ok" id="roleBadge" hidden></span>
+            <span class="badge" id="st" hidden></span>
+          </div>
         </div>
       </div>
       <div class="tools">
-        <button class="primary" id="exp">Export Excel</button>
-        <button id="share">Share link</button>
-        <button id="sync">Refresh</button>
+        <button class="icon-btn primary" id="exp" title="Export Excel" aria-label="Export Excel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span class="btn-lbl">Export Excel</span>
+        </button>
+        <button class="icon-btn" id="share" title="Share trip link" aria-label="Share link">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+          <span class="btn-lbl">Share</span>
+        </button>
+        <button class="icon-btn" id="sync" title="Refresh data" aria-label="Refresh">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 4v5h-5"/></svg>
+          <span class="btn-lbl">Refresh</span>
+        </button>
         <button id="authBtn" hidden>Admin login</button>
         <button id="rst" hidden>Reset</button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <section class="panel" id="emptyViewer" hidden>
+  <main>
+    <section class="panel empty-card" id="emptyViewer" hidden>
       <h2>No upcoming trips</h2>
       <p class="hint">There are no upcoming trips scheduled right now.</p>
     </section>
+
+    <div class="trip-meta" id="tripMeta" aria-label="Trip details"></div>
 
     <section class="tripbar" id="tripbar" aria-label="Trip switcher" hidden>
       <label class="f tripbar-sel"><span id="tripSelLabel">Upcoming trip</span><select id="tripsel"></select></label>
@@ -51,7 +67,7 @@
       </div>
     </section>
 
-    <div class="settings" id="settingsBar">
+    <div class="settings" id="settingsBar" hidden>
       <label class="f" style="flex:2;min-width:200px">Trip name<input id="trip" readonly></label>
       <label class="f" style="flex:1;min-width:150px">Trip date<input id="tdate" type="date" readonly></label>
       <label class="f" style="flex:1;min-width:140px">Target per member (₹)<input id="target" class="num" type="number" inputmode="decimal" min="0" readonly></label>
@@ -65,7 +81,10 @@
     </section>
 
     <section class="panel" id="membersPanel">
-      <h2>Members and contributions</h2>
+      <div class="sec-head">
+        <h2>Members &amp; contributions</h2>
+        <span class="sec-count" id="mCount"></span>
+      </div>
       <div class="scroll">
         <table id="mt">
           <thead>
@@ -96,7 +115,10 @@
     </section>
 
     <section class="panel" id="expPanel">
-      <h2>Expenditure</h2>
+      <div class="sec-head">
+        <h2>Expenditure</h2>
+        <span class="sec-count" id="eCount"></span>
+      </div>
       <div class="scroll">
         <table id="et">
           <thead>
@@ -123,6 +145,10 @@
       <button class="add" id="adde" hidden>+ Add expense</button>
       <p class="hint">Balance = total contribution − total Group + GST. Refund per member = balance ÷ number of members.</p>
     </section>
+
+    <footer class="app-footer">
+      <a href="/admin" id="adminLink">For admin, click here</a>
+    </footer>
   </main>
 
   <dialog id="newModal" aria-labelledby="ntTitle">

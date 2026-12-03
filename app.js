@@ -32,6 +32,19 @@
     return `${d.getFullYear()}-${m}-${day}`;
   };
 
+  const fmtDate = iso => {
+    const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return iso || 'Date TBD';
+    const dt = new Date(+m[1], +m[2] - 1, +m[3]);
+    return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  const initials = name => {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    return ((parts[0][0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+  };
+
   const isUpcomingTrip = t => !t.date || String(t.date) >= todayISO();
 
   const makeId = () => 'trip-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
@@ -88,6 +101,7 @@
     return isNaN(n) ? 0 : n;
   };
   const inr = n => '₹ ' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const inrShort = n => '₹ ' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   const calcAgeFromDob = s => {
@@ -116,6 +130,7 @@
 
   let V = 0;
   let tmr;
+  let toastTmr;
   let ready = false;
   let dirty = false;
   let conflict = false;
@@ -124,6 +139,21 @@
   let needsSeed = false;
   let promptedOnce = false;
   let PIN = isAdminRoute ? (localStorage.getItem('trip-pin') || '') : '';
+
+  function showToast(msg) {
+    let el = $('toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'toast';
+      el.className = 'toast';
+      el.setAttribute('role', 'status');
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTmr);
+    toastTmr = setTimeout(() => el.classList.remove('show'), 2000);
+  }
 
   const setSt = (t, tone = '') => {
     const el = $('st');
@@ -167,9 +197,13 @@
       $('authBtn').textContent = canEdit ? 'Lock admin' : 'Admin login';
     }
 
-    $('subtitle').textContent = canEdit
-      ? 'Manage upcoming and backdated trips, members, and expenditures.'
-      : 'Upcoming trip contributions, expenses and refunds.';
+    $('subtitle').hidden = !canEdit;
+    if (canEdit) {
+      $('subtitle').textContent = 'Manage upcoming & backdated trips';
+    }
+
+    $('tripMeta').hidden = canEdit || !cur();
+    $('settingsBar').hidden = !canEdit || !cur();
 
     $('tripSelLabel').textContent = canEdit ? 'Trip (upcoming & backdated)' : 'Upcoming trip';
     $('tripbar').hidden = !canEdit;
@@ -182,6 +216,38 @@
     $('trip').readOnly = !canEdit;
     $('tdate').readOnly = !canEdit;
     $('target').readOnly = !canEdit;
+
+    const adminLink = $('adminLink');
+    if (isAdminRoute) {
+      adminLink.href = '/';
+      adminLink.textContent = '← Back to viewer';
+    } else {
+      adminLink.href = '/admin';
+      adminLink.textContent = 'For admin, click here';
+    }
+  }
+
+  function renderTripMeta() {
+    const S = cur();
+    const el = $('tripMeta');
+    if (!S || (isAdminRoute && isAdmin)) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    el.innerHTML = `
+      <span class="meta-chip">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>${esc(fmtDate(S.date))}</span>
+      </span>
+      <span class="meta-chip">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+        <span><span class="muted">Target:</span> ${esc(inrShort(num(S.target)))}/head</span>
+      </span>
+      <span class="meta-chip">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>${S.members.length} ${S.members.length === 1 ? 'member' : 'members'}</span>
+      </span>`;
   }
 
   function renderTripSelector() {
@@ -327,8 +393,9 @@
   function setEmptyViewerState(empty) {
     const canEdit = isAdminRoute && isAdmin;
     $('emptyViewer').hidden = !empty;
+    $('tripMeta').hidden = empty || canEdit;
     $('tripbar').hidden = empty || !canEdit;
-    $('settingsBar').hidden = empty;
+    $('settingsBar').hidden = empty || !canEdit;
     $('stub').hidden = empty;
     $('membersPanel').hidden = empty;
     $('expPanel').hidden = empty;
@@ -349,18 +416,22 @@
     }
     setEmptyViewerState(false);
     renderTripSelector();
+    renderTripMeta();
+
+    $('mCount').textContent = `${S.members.length}`;
+    $('eCount').textContent = `${S.exp.length}`;
 
     $('mb').innerHTML = S.members
       .map((m, i) => {
         if (!canEdit) {
           return `<tr>
    <td class="idx">${i + 1}</td>
-   <td class="full" data-label="Name">${ro(m.name)}</td>
+   <td class="full m-name" data-label="Name"><span class="m-name-wrap"><span class="m-avatar" aria-hidden="true">${esc(initials(m.name))}</span>${ro(m.name)}</span></td>
    <td class="n" data-label="Age">${ro(m.age)}</td>
    <td data-label="Date of birth">${ro(m.dob)}</td>
-   <td class="full" data-label="Identity No. (Aadhar / ID)">${ro(m.id)}</td>
-   <td class="n" data-label="Contribution (₹)">${ro(inr(num(m.paid)))}</td>
-   <td class="n" id="p${i}" data-label="Pending (₹)"></td></tr>`;
+   <td class="full" data-label="Identity No.">${ro(m.id)}</td>
+   <td class="n" data-label="Contribution">${ro(inr(num(m.paid)))}</td>
+   <td class="n m-pend" id="p${i}" data-label="Pending"></td></tr>`;
         }
         return `<tr>
    <td class="idx">${i + 1}</td>
@@ -378,9 +449,9 @@
       .map((e, i) => {
         if (!canEdit) {
           return `<tr>
-   <td class="full" data-label="Expense">${ro(e.name)}</td>
-   <td class="n" data-label="Per head (₹)">${ro(inr(num(e.head)))}</td>
-   <td class="n" data-label="Group + GST (₹)">${ro(inr(num(e.group)))}</td>
+   <td class="full e-name" data-label="Expense">${ro(e.name)}</td>
+   <td class="n" data-label="Per head">${ro(inr(num(e.head)))}</td>
+   <td class="n" data-label="Group + GST">${ro(inr(num(e.group)))}</td>
    <td class="full" data-label="Notes">${ro(e.notes)}</td></tr>`;
         }
         return `<tr>
@@ -409,8 +480,8 @@
       tp += p;
       const c = $('p' + i);
       if (c) {
-        c.textContent = p > 0 ? inr(p) : 'Paid';
-        c.className = 'n ' + (p > 0 ? 'pend' : 'clear');
+        c.textContent = p > 0 ? (canEdit ? inr(p) : 'Due ' + inrShort(p)) : 'Paid';
+        c.className = 'n ' + (canEdit ? '' : 'm-pend ') + (p > 0 ? 'pend' : 'clear');
       }
     });
     const eh = S.exp.reduce((a, e) => a + num(e.head), 0);
@@ -429,6 +500,7 @@
     $('title').textContent = S.trip || 'Trip Ledger';
     document.title = S.trip || 'Trip Ledger';
     renderTripSelector();
+    renderTripMeta();
     save(markDirty);
   }
 
@@ -652,10 +724,11 @@
       rows(true);
     }
   };
-  $('sync').onclick = () => {
+  $('sync').onclick = async () => {
     if (isAdminRoute && isAdmin && dirty && !conflict) return push(false);
     conflict = false;
-    loadFromDb(true);
+    await loadFromDb(true);
+    showToast('Refreshed');
   };
   $('share').onclick = async () => {
     const S = cur();
@@ -674,12 +747,7 @@
     }
     try {
       await navigator.clipboard.writeText(url);
-      const b = $('share');
-      const prev = b.textContent;
-      b.textContent = 'Link copied!';
-      setTimeout(() => {
-        b.textContent = prev;
-      }, 1800);
+      showToast('Trip link copied!');
     } catch (e) {
       prompt('Copy this link to share:', url);
     }
@@ -762,6 +830,7 @@
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Trip');
     XLSX.writeFile(wb, (S.trip || 'trip').replace(/[^\w\- ]+/g, '') + '.xlsx');
+    showToast('Excel downloaded');
   };
 
   window.addEventListener('online', () => {
