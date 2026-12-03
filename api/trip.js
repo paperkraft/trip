@@ -34,7 +34,10 @@ function todayIST() {
 function filterUpcomingForViewer(data) {
   if (!data) return null;
   const today = todayIST();
-  const isUpcoming = t => !t.date || String(t.date) >= today;
+  const isUpcoming = t => {
+    const d = t.endDate || t.date;
+    return !d || String(d) >= today;
+  };
   if (Array.isArray(data.trips)) {
     const trips = data.trips.filter(isUpcoming);
     const activeId = trips.some(t => t.id === data.activeId) ? data.activeId : (trips[0] ? trips[0].id : null);

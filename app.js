@@ -7,7 +7,10 @@
 
   const SAMPLE = {
     trip: 'Balaji January 2027',
-    date: '2027-01-01',
+    date: '2027-01-10',
+    endDate: '2027-01-16',
+    route: 'Kolhapur → Hubballi → Puri → Tirupati → Kolhapur',
+    notes: '6 friends group darshan & rail trip. Contributions, GST expenses & ticket booking status updated live.',
     target: 4000,
     members: [
       ['Nilesh Patil', 33, '10-06-1994', 4000],
@@ -23,6 +26,21 @@
       ['Bhubaneshwar to Tirupati', 600, 3746.39, '3614.50 + 612.25 - 480.36'],
       ['Tirupati to Kolhapur', 480, 3044.09, '2912.20 + 509.95 - 378.06'],
     ].map(e => ({ name: e[0], head: e[1], group: e[2], notes: e[3] })),
+    tickets: [
+      { title: 'Darshan Pass (6 Members)', mode: 'Pass', from: 'TTD', to: 'Tirumala', when: '14 Jan · Morning', ref: 'Special Entry', status: 'booked', cost: 1800 },
+      { title: 'Hubballi → Khurda Road', mode: 'Train', from: 'UBL', to: 'KUR', when: '10 Jan · Departure', ref: '18048 Express', status: 'booked', cost: 4076.39 },
+      { title: 'Bhubaneshwar → Tirupati', mode: 'Train', from: 'BBS', to: 'TPTY', when: '12 Jan · Departure', ref: 'SF Express', status: 'booked', cost: 3746.39 },
+      { title: 'Tirupati → Kolhapur', mode: 'Train', from: 'TPTY', to: 'KOP', when: '15 Jan · Return', ref: 'Haripriya Exp', status: 'pending', cost: 3044.09 },
+    ],
+  };
+
+  const MODE_ICONS = {
+    Train: '🚆',
+    Flight: '✈️',
+    Bus: '🚌',
+    Pass: '🎫',
+    Stay: '🏨',
+    Cab: '🚕',
   };
 
   const todayISO = () => {
@@ -34,9 +52,16 @@
 
   const fmtDate = iso => {
     const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!m) return iso || 'Date TBD';
+    if (!m) return iso || '';
     const dt = new Date(+m[1], +m[2] - 1, +m[3]);
     return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  const fmtDateRange = (start, end) => {
+    const s = fmtDate(start);
+    const e = fmtDate(end);
+    if (s && e) return `${s} – ${e}`;
+    return s || e || 'Dates TBD';
   };
 
   const initials = name => {
@@ -45,7 +70,10 @@
     return ((parts[0][0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
   };
 
-  const isUpcomingTrip = t => !t.date || String(t.date) >= todayISO();
+  const isUpcomingTrip = t => {
+    const d = t.endDate || t.date;
+    return !d || String(d) >= todayISO();
+  };
 
   const makeId = () => 'trip-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
 
@@ -53,9 +81,24 @@
     id: id || t.id || makeId(),
     trip: t.trip || 'Untitled Trip',
     date: t.date || '',
+    endDate: t.endDate || '',
+    route: t.route || '',
+    notes: t.notes || '',
     target: t.target ?? 0,
     members: Array.isArray(t.members) ? t.members.map(m => ({ ...m })) : [],
     exp: Array.isArray(t.exp) ? t.exp.map(e => ({ ...e })) : [],
+    tickets: Array.isArray(t.tickets)
+      ? t.tickets.map(tk => ({
+          title: tk.title || '',
+          mode: tk.mode || 'Train',
+          from: tk.from || '',
+          to: tk.to || '',
+          when: tk.when || '',
+          ref: tk.ref || '',
+          status: tk.status === 'booked' ? 'booked' : 'pending',
+          cost: tk.cost ?? 0,
+        }))
+      : [],
   });
 
   function normalizeStore(raw, allowEmpty = false) {
@@ -138,6 +181,8 @@
   let authConfigured = true;
   let needsSeed = false;
   let promptedOnce = false;
+  let activeTab = 'overview';
+  let ticketFilter = 'all';
   let PIN = isAdminRoute ? (localStorage.getItem('trip-pin') || '') : '';
 
   function showToast(msg) {
@@ -183,39 +228,38 @@
     } catch (e) {}
   };
 
+  function switchTab(tab) {
+    activeTab = tab;
+    ['overview', 'members', 'expenses', 'info'].forEach(t => {
+      const pane = $('pane-' + t);
+      if (pane) pane.hidden = t !== tab;
+    });
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+  }
+
   function updateAuthUi() {
     const canEdit = isAdminRoute && isAdmin;
     document.body.classList.toggle('viewer', !canEdit);
 
     $('roleBadge').hidden = !canEdit;
-    if (canEdit) {
-      $('roleBadge').textContent = `Admin: ${OWNER}`;
-    }
+    if (canEdit) $('roleBadge').textContent = `Admin: ${OWNER}`;
 
     $('authBtn').hidden = !isAdminRoute;
-    if (isAdminRoute) {
-      $('authBtn').textContent = canEdit ? 'Lock admin' : 'Admin login';
-    }
+    if (isAdminRoute) $('authBtn').textContent = canEdit ? 'Lock admin' : 'Admin login';
 
-    $('subtitle').hidden = !canEdit;
-    if (canEdit) {
-      $('subtitle').textContent = 'Manage upcoming & backdated trips';
-    }
-
-    $('tripMeta').hidden = canEdit || !cur();
     $('settingsBar').hidden = !canEdit || !cur();
-
-    $('tripSelLabel').textContent = canEdit ? 'Trip (upcoming & backdated)' : 'Upcoming trip';
     $('tripbar').hidden = !canEdit;
     $('tripAdminActions').hidden = !canEdit;
     $('addm').hidden = !canEdit;
     $('adde').hidden = !canEdit;
+    $('addt').hidden = !canEdit;
     $('rst').hidden = !canEdit;
     $('deltrip').hidden = !canEdit || STORE.trips.length <= 1;
-
-    $('trip').readOnly = !canEdit;
-    $('tdate').readOnly = !canEdit;
-    $('target').readOnly = !canEdit;
+    $('ticketSubHint').textContent = canEdit
+      ? 'Mark tickets Booked or Pending — updates save straight to the database'
+      : 'Live booking status updated by admin';
 
     const adminLink = $('adminLink');
     if (isAdminRoute) {
@@ -225,29 +269,6 @@
       adminLink.href = '/admin';
       adminLink.textContent = 'For admin, click here';
     }
-  }
-
-  function renderTripMeta() {
-    const S = cur();
-    const el = $('tripMeta');
-    if (!S || (isAdminRoute && isAdmin)) {
-      el.hidden = true;
-      return;
-    }
-    el.hidden = false;
-    el.innerHTML = `
-      <span class="meta-chip">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-        <span>${esc(fmtDate(S.date))}</span>
-      </span>
-      <span class="meta-chip">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
-        <span><span class="muted">Target:</span> ${esc(inrShort(num(S.target)))}/head</span>
-      </span>
-      <span class="meta-chip">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        <span>${S.members.length} ${S.members.length === 1 ? 'member' : 'members'}</span>
-      </span>`;
   }
 
   function renderTripSelector() {
@@ -270,7 +291,10 @@
     if (!S) return;
     $('trip').value = S.trip || '';
     $('tdate').value = S.date || '';
+    $('tenddate').value = S.endDate || '';
     $('target').value = S.target ?? 0;
+    $('troute').value = S.route || '';
+    $('tnotes').value = S.notes || '';
   }
 
   const save = (markDirty = true) => {
@@ -278,7 +302,7 @@
     if (markDirty) dirty = true;
     if (!ready || !dirty || !(isAdminRoute && isAdmin)) return;
     clearTimeout(tmr);
-    setSt('Saving to database…', 'warn');
+    setSt('Saving…', 'warn');
     tmr = setTimeout(() => push(false), 700);
   };
 
@@ -296,14 +320,13 @@
         isAdmin = false;
         updateAuthUi();
         rows(false);
-        if (!silent401) setSt(j.error || 'Admin access required', 'bad');
-        else setSt('');
+        setSt(!silent401 ? (j.error || 'Admin access required') : '', !silent401 ? 'bad' : '');
         return;
       }
       if (r.status === 409) {
         conflict = true;
         setSt('Updated elsewhere — tap Refresh', 'bad');
-        alert('Someone else updated the trips. Tap Refresh to get the latest data from the database.');
+        alert('Someone else updated the trips. Tap Refresh to get the latest data.');
         return;
       }
       if (!r.ok) {
@@ -314,9 +337,9 @@
       dirty = false;
       needsSeed = false;
       conflict = false;
-      setSt('Saved to database', 'ok');
+      setSt('Saved', 'ok');
     } catch (e) {
-      setSt('Offline — cached on device', 'warn');
+      setSt('Offline — cached', 'warn');
     }
   }
 
@@ -361,7 +384,7 @@
         ready = true;
         syncSettingsInputs();
         rows(false);
-        setSt(isAdmin ? 'Saved to database' : '', isAdmin ? 'ok' : '');
+        setSt(isAdmin ? 'Saved' : '', isAdmin ? 'ok' : '');
       } else {
         ready = true;
         needsSeed = true;
@@ -382,7 +405,7 @@
     } catch (e) {
       ready = true;
       updateAuthUi();
-      setSt('Offline — cached on device', 'warn');
+      setSt('Offline — cached', 'warn');
       syncSettingsInputs();
       rows(false);
     }
@@ -393,14 +416,93 @@
   function setEmptyViewerState(empty) {
     const canEdit = isAdminRoute && isAdmin;
     $('emptyViewer').hidden = !empty;
-    $('tripMeta').hidden = empty || canEdit;
+    $('appBody').hidden = empty;
+    $('desktopTabs').hidden = empty;
+    $('mobileNav').hidden = empty;
     $('tripbar').hidden = empty || !canEdit;
     $('settingsBar').hidden = empty || !canEdit;
-    $('stub').hidden = empty;
-    $('membersPanel').hidden = empty;
-    $('expPanel').hidden = empty;
     $('exp').hidden = empty;
     $('share').hidden = empty;
+  }
+
+  function renderInfoBlocks(S) {
+    const dates = fmtDateRange(S.date, S.endDate);
+    const route = S.route || 'Route not added yet';
+    const notes = S.notes || 'No extra notes added yet.';
+    const booked = S.tickets.filter(t => t.status === 'booked').length;
+    const totalTk = S.tickets.length;
+    const html = `
+      <div class="info-item"><small>Trip Dates</small><strong>📅 ${esc(dates)}</strong></div>
+      <div class="info-item"><small>Target / Member</small><strong>🎯 ${esc(inrShort(num(S.target)))} (${S.members.length} friends)</strong></div>
+      <div class="info-item full"><small>Route / Destinations</small><strong>🗺️ ${esc(route)}</strong></div>
+      <div class="info-item full"><small>Group Notes &amp; Plan</small><p>${esc(notes)}</p></div>
+      <div class="info-item full"><small>Ticket Readiness</small><strong>🎫 ${totalTk ? `${booked} of ${totalTk} Booked (${totalTk - booked} Pending)` : 'No tickets added yet'}</strong></div>`;
+    $('ovInfoBox').innerHTML = html;
+    $('infoDetailBox').innerHTML = html;
+  }
+
+  function renderTicketCardView(tk) {
+    const icon = MODE_ICONS[tk.mode] || '🎫';
+    const fromCode = tk.from || tk.title || 'Start';
+    const toCode = tk.to || 'Dest';
+    const statusCls = tk.status === 'booked' ? 'booked' : 'pending';
+    const statusTxt = tk.status === 'booked' ? '✓ Booked' : '⏳ Pending';
+    return `<div class="ticket-card">
+      <div class="ticket-route">
+        <span class="ticket-code">${esc(fromCode)}</span>
+        <span class="ticket-line"><span class="ticket-dot"></span><span class="ticket-mode-ico" aria-hidden="true">${icon}</span><span class="ticket-dot"></span></span>
+        <span class="ticket-code">${esc(toCode)}</span>
+      </div>
+      <div class="ticket-sub">
+        <strong>${esc(tk.title || tk.mode)}</strong>
+        <span>${esc(tk.when || 'Time TBD')}</span>
+      </div>
+      <div class="ticket-foot">
+        <div class="ticket-tags">
+          <span class="badge">${esc(tk.mode)}${tk.ref ? ' · ' + esc(tk.ref) : ''}</span>
+          ${num(tk.cost) > 0 ? `<span class="price-chip">${esc(inr(num(tk.cost)))}</span>` : ''}
+        </div>
+        <span class="status-chip ${statusCls}">${statusTxt}</span>
+      </div>
+    </div>`;
+  }
+
+  function renderTickets(S, canEdit) {
+    const list = S.tickets;
+    const filtered = list
+      .map((tk, idx) => ({ tk, idx }))
+      .filter(x => ticketFilter === 'all' || x.tk.status === ticketFilter);
+
+    $('ovTicketList').innerHTML = list.length
+      ? list.slice(0, 4).map(renderTicketCardView).join('')
+      : '<p class="hint" style="margin:0">No tickets added yet.</p>';
+
+    if (!canEdit) {
+      $('ticketList').innerHTML = filtered.length
+        ? filtered.map(x => renderTicketCardView(x.tk)).join('')
+        : `<p class="hint" style="margin:0">No ${ticketFilter === 'all' ? '' : ticketFilter + ' '}tickets found.</p>`;
+      return;
+    }
+
+    $('ticketList').innerHTML = filtered.length
+      ? filtered
+          .map(
+            ({ tk, idx }) => `<div class="ticket-card">
+          <div class="ticket-edit-grid">
+            <label class="f">Title<input data-t="${idx}" data-k="title" value="${esc(tk.title)}" placeholder="e.g. Hubballi → Khurda Road"></label>
+            <label class="f">Type<select data-t="${idx}" data-k="mode">${Object.keys(MODE_ICONS).map(m => `<option value="${m}"${tk.mode === m ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
+            <label class="f">From<input data-t="${idx}" data-k="from" value="${esc(tk.from)}" placeholder="UBL"></label>
+            <label class="f">To<input data-t="${idx}" data-k="to" value="${esc(tk.to)}" placeholder="KUR"></label>
+            <label class="f">Date / Time<input data-t="${idx}" data-k="when" value="${esc(tk.when)}" placeholder="10 Jan · 08:30 AM"></label>
+            <label class="f">Train / PNR / Ref<input data-t="${idx}" data-k="ref" value="${esc(tk.ref)}" placeholder="18048 Exp"></label>
+            <label class="f">Cost (₹)<input data-t="${idx}" data-k="cost" class="num" type="number" inputmode="decimal" step="0.01" value="${num(tk.cost)}"></label>
+            <label class="f">Status<select data-t="${idx}" data-k="status"><option value="booked"${tk.status === 'booked' ? ' selected' : ''}>Booked</option><option value="pending"${tk.status !== 'booked' ? ' selected' : ''}>Pending</option></select></label>
+            <button type="button" class="x t-del" data-dt="${idx}" aria-label="Remove ticket">×</button>
+          </div>
+        </div>`
+          )
+          .join('')
+      : '<p class="hint" style="margin:0">No tickets yet. Click "+ Add ticket / booking" below.</p>';
   }
 
   function rows(markDirty = true) {
@@ -411,15 +513,18 @@
     if (!S) {
       setEmptyViewerState(true);
       $('title').textContent = 'Trip Ledger';
+      $('heroSub').textContent = '';
       document.title = 'Trip Ledger';
       return;
     }
     setEmptyViewerState(false);
     renderTripSelector();
-    renderTripMeta();
 
     $('mCount').textContent = `${S.members.length}`;
     $('eCount').textContent = `${S.exp.length}`;
+    $('tabMCount').textContent = `${S.members.length}`;
+    $('tabECount').textContent = `${S.exp.length}`;
+    $('tabTCount').textContent = `${S.tickets.length}`;
 
     $('mb').innerHTML = S.members
       .map((m, i) => {
@@ -463,6 +568,7 @@
       })
       .join('');
 
+    renderTickets(S, canEdit);
     calc(markDirty);
   }
 
@@ -488,6 +594,7 @@
     const eg = S.exp.reduce((a, e) => a + num(e.group), 0);
     const bal = tc - eg;
     const n = S.members.length;
+
     $('mtc').textContent = inr(tc);
     $('mtp').textContent = inr(tp);
     $('eth').textContent = inr(eh);
@@ -496,11 +603,79 @@
     $('te').textContent = inr(eg);
     $('bal').textContent = inr(bal);
     $('refund').textContent = n ? inr(bal / n) : '—';
-    $('balbox').className = bal < 0 ? 'neg' : '';
+    $('balbox').className = 'kpi-card' + (bal < 0 ? ' neg' : '');
+    $('ovBalBadge').textContent = bal < 0 ? 'Shortfall' : 'Balance';
+    $('ovBalBadge').className = 'kpi-pill ' + (bal < 0 ? 'bad' : 'ok');
+
+    // KPI progress & overview cards
+    const totalTarget = T * n;
+    const collectPct = totalTarget > 0 ? Math.min(Math.round((tc / totalTarget) * 100), 100) : (tc > 0 ? 100 : 0);
+    $('ovCollectPct').textContent = `${collectPct}%`;
+    $('ovCollectBar').style.width = `${collectPct}%`;
+    $('ovTargetNote').textContent = `Target: ${inrShort(totalTarget)} (${n} × ${inrShort(T)})`;
+
+    const spentPct = tc > 0 ? Math.min(Math.round((eg / tc) * 100), 100) : 0;
+    $('ovSpentPct').textContent = `${spentPct}% used`;
+    $('ovSpentBar').style.width = `${spentPct}%`;
+    $('ovExpCountNote').textContent = `${S.exp.length} ${S.exp.length === 1 ? 'expense' : 'expenses'} logged`;
+
+    const booked = S.tickets.filter(t => t.status === 'booked').length;
+    const totalTk = S.tickets.length;
+    const tkPct = totalTk > 0 ? Math.round((booked / totalTk) * 100) : 0;
+    $('ovTickets').textContent = `${booked} / ${totalTk} Booked`;
+    $('ovTicketPct').textContent = `${tkPct}%`;
+    $('ovTicketBar').style.width = `${tkPct}%`;
+    $('ovTicketNote').textContent = totalTk
+      ? (totalTk - booked > 0 ? `${totalTk - booked} pending booking` : 'All tickets confirmed')
+      : 'No tickets listed';
+
+    // Receipt card
+    $('rcTrip').textContent = S.trip || 'Trip Ledger';
+    $('rcTarget').textContent = inrShort(T);
+    $('rcCollected').textContent = inrShort(tc);
+    $('rcSpent').textContent = inrShort(eg);
+    $('rcRefund').textContent = n ? inrShort(bal / n) : '—';
+
+    $('ovMemberReceipt').innerHTML = S.members
+      .map(m => {
+        const paid = num(m.paid);
+        const due = Math.max(T - paid, 0);
+        const pct = T > 0 ? Math.min(Math.round((paid / T) * 100), 100) : 100;
+        return `<div class="rc-row">
+          <div class="rc-top">
+            <div class="rc-person">
+              <span class="m-avatar" aria-hidden="true">${esc(initials(m.name))}</span>
+              <strong>${esc(m.name || 'Unnamed')}</strong>
+            </div>
+            <div class="rc-amt">
+              <span>${esc(inrShort(paid))}</span>
+              <span class="badge ${due > 0 ? 'bad' : 'ok'}">${due > 0 ? 'Due ' + esc(inrShort(due)) : 'Paid'}</span>
+            </div>
+          </div>
+          <div class="prog"><div class="prog-fill ${due > 0 ? 'amber' : 'green'}" style="width:${pct}%"></div></div>
+        </div>`;
+      })
+      .join('');
+
+    $('ovExpList').innerHTML = S.exp.length
+      ? S.exp
+          .map(
+            e => `<div class="exp-mini-row">
+            <div><strong>${esc(e.name || 'Expense')}</strong><small>${esc(e.notes || 'Per head ' + inrShort(num(e.head)))}</small></div>
+            <div class="exp-mini-amt">${esc(inr(num(e.group)))}</div>
+          </div>`
+          )
+          .join('')
+      : '<p class="hint" style="margin:0">No expenses added yet.</p>';
+
+    // Header & Trip Info
     $('title').textContent = S.trip || 'Trip Ledger';
     document.title = S.trip || 'Trip Ledger';
+    const subParts = [fmtDateRange(S.date, S.endDate), S.route].filter(Boolean);
+    $('heroSub').textContent = subParts.join(' · ');
+
+    renderInfoBlocks(S);
     renderTripSelector();
-    renderTripMeta();
     save(markDirty);
   }
 
@@ -595,7 +770,10 @@
     const dlg = $('newModal');
     $('ntName').value = '';
     $('ntDate').value = todayISO();
+    $('ntEndDate').value = '';
     $('ntTarget').value = S ? S.target || 0 : 0;
+    $('ntRoute').value = '';
+    $('ntNotes').value = '';
     $('ntCopy').checked = Boolean(S);
     if (typeof dlg.showModal === 'function') {
       dlg.showModal();
@@ -603,7 +781,7 @@
     } else {
       const name = prompt('Enter new trip name:');
       if (!name || !name.trim()) return;
-      createNewTrip(name.trim(), todayISO(), S ? S.target || 0 : 0, Boolean(S));
+      createNewTrip(name.trim(), todayISO(), '', S ? S.target || 0 : 0, '', '', Boolean(S));
     }
   };
 
@@ -614,11 +792,19 @@
     if (!(isAdminRoute && isAdmin)) return;
     const name = $('ntName').value.trim();
     if (!name) return;
-    createNewTrip(name, $('ntDate').value, num($('ntTarget').value), $('ntCopy').checked);
+    createNewTrip(
+      name,
+      $('ntDate').value,
+      $('ntEndDate').value,
+      num($('ntTarget').value),
+      $('ntRoute').value.trim(),
+      $('ntNotes').value.trim(),
+      $('ntCopy').checked
+    );
     $('newModal').close();
   };
 
-  function createNewTrip(name, date, target, copyMembers) {
+  function createNewTrip(name, date, endDate, target, route, notes, copyMembers) {
     const prev = cur();
     const members = copyMembers && prev
       ? prev.members.map(m => ({ name: m.name, age: m.age, dob: m.dob, id: m.id || '', paid: 0 }))
@@ -627,9 +813,13 @@
       id: makeId(),
       trip: name,
       date: date || todayISO(),
+      endDate: endDate || '',
+      route: route || '',
+      notes: notes || '',
       target,
       members,
       exp: [],
+      tickets: [],
     };
     STORE.trips.unshift(next);
     STORE.activeId = next.id;
@@ -661,14 +851,28 @@
     cur().date = e.target.value;
     calc(true);
   };
+  $('tenddate').oninput = e => {
+    if (!(isAdminRoute && isAdmin)) return;
+    cur().endDate = e.target.value;
+    calc(true);
+  };
   $('target').oninput = () => {
     if (!(isAdminRoute && isAdmin)) return;
     calc(true);
   };
-
-  document.addEventListener('input', e => {
+  $('troute').oninput = e => {
     if (!(isAdminRoute && isAdmin)) return;
-    const t = e.target;
+    cur().route = e.target.value;
+    calc(true);
+  };
+  $('tnotes').oninput = e => {
+    if (!(isAdminRoute && isAdmin)) return;
+    cur().notes = e.target.value;
+    calc(true);
+  };
+
+  function handleFieldChange(t) {
+    if (!(isAdminRoute && isAdmin)) return;
     const k = t.dataset.k;
     if (!k) return;
     const S = cur();
@@ -684,12 +888,49 @@
           if (ageInput) ageInput.value = age;
         }
       }
+      calc(true);
+      return;
     }
-    if (t.dataset.e != null) S.exp[t.dataset.e][k] = t.value;
-    calc(true);
+    if (t.dataset.e != null) {
+      S.exp[t.dataset.e][k] = t.value;
+      calc(true);
+      return;
+    }
+    if (t.dataset.t != null) {
+      S.tickets[t.dataset.t][k] = t.value;
+      if (k === 'status') {
+        renderTickets(S, true);
+      }
+      calc(true);
+    }
+  }
+
+  document.addEventListener('input', e => handleFieldChange(e.target));
+  document.addEventListener('change', e => {
+    if (e.target.matches('select[data-t]')) handleFieldChange(e.target);
   });
 
   document.addEventListener('click', e => {
+    const tabBtn = e.target.closest('[data-tab]');
+    if (tabBtn) {
+      switchTab(tabBtn.dataset.tab);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const jumpBtn = e.target.closest('[data-jump]');
+    if (jumpBtn) {
+      switchTab(jumpBtn.dataset.jump);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const filterBtn = e.target.closest('[data-tfilter]');
+    if (filterBtn) {
+      ticketFilter = filterBtn.dataset.tfilter;
+      document.querySelectorAll('[data-tfilter]').forEach(b => b.classList.toggle('active', b === filterBtn));
+      renderTickets(cur(), isAdminRoute && isAdmin);
+      return;
+    }
+
     if (!(isAdminRoute && isAdmin)) return;
     const d = e.target.dataset;
     const S = cur();
@@ -702,6 +943,10 @@
       S.exp.splice(d.de, 1);
       rows(true);
     }
+    if (d.dt != null) {
+      S.tickets.splice(d.dt, 1);
+      rows(true);
+    }
   });
 
   $('addm').onclick = () => {
@@ -712,6 +957,13 @@
   $('adde').onclick = () => {
     if (!(isAdminRoute && isAdmin)) return;
     cur().exp.push({ name: '', head: 0, group: 0, notes: '' });
+    rows(true);
+  };
+  $('addt').onclick = () => {
+    if (!(isAdminRoute && isAdmin)) return;
+    ticketFilter = 'all';
+    document.querySelectorAll('[data-tfilter]').forEach(b => b.classList.toggle('active', b.dataset.tfilter === 'all'));
+    cur().tickets.push({ title: '', mode: 'Train', from: '', to: '', when: '', ref: '', status: 'pending', cost: 0 });
     rows(true);
   };
   $('rst').onclick = () => {
@@ -775,7 +1027,7 @@
     const r = Math.max(mLen, eLen, 1);
     const a = [
       ['Trip Contribution Expenditure'],
-      ['Trip / Month:', S.trip + (S.date ? ` (${S.date})` : ''), '', 'Target per member (₹):', '', cell(T)],
+      ['Trip / Month:', S.trip + (S.date ? ` (${fmtDateRange(S.date, S.endDate)})` : ''), '', 'Target per member (₹):', '', cell(T)],
       [],
       ['Sr No.', 'Name', 'Age', 'Date of Birth', 'Identity No.', 'Contribution (₹)', 'Pending (₹)', '', 'Expenditure', 'Per head (₹)', 'Group + GST (₹)', 'Notes'],
     ];
@@ -829,6 +1081,21 @@
     ];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Trip');
+
+    if (S.tickets.length) {
+      const ta = [
+        ['Trip Details & Ticket Bookings'],
+        ['Route:', S.route || ''],
+        ['Notes:', S.notes || ''],
+        [],
+        ['Title', 'Mode', 'From', 'To', 'Date / Time', 'Ref / PNR', 'Status', 'Cost (₹)'],
+        ...S.tickets.map(tk => [tk.title, tk.mode, tk.from, tk.to, tk.when, tk.ref, tk.status === 'booked' ? 'Booked' : 'Pending', num(tk.cost)]),
+      ];
+      const tws = XLSX.utils.aoa_to_sheet(ta);
+      tws['!cols'] = [{ wch: 26 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 18 }, { wch: 16 }, { wch: 12 }, { wch: 14 }];
+      XLSX.utils.book_append_sheet(wb, tws, 'Tickets & Info');
+    }
+
     XLSX.writeFile(wb, (S.trip || 'trip').replace(/[^\w\- ]+/g, '') + '.xlsx');
     showToast('Excel downloaded');
   };
@@ -841,6 +1108,7 @@
     if (document.visibilityState === 'hidden' && isAdminRoute && isAdmin && dirty) push(true);
   });
 
+  switchTab('overview');
   syncSettingsInputs();
   rows(false);
   loadFromDb(true);

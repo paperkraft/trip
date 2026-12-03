@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#7a1f2b">
+  <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Trip Ledger">
@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
-  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
   <script src="app.js" defer></script>
@@ -22,16 +22,17 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <img class="brand-ico" src="icon.svg" alt="" width="34" height="34">
+        <img class="brand-ico" src="icon.svg" alt="" width="36" height="36">
         <div class="brand-text">
-          <h1 id="title">Trip Ledger</h1>
-          <div class="sub">
-            <p class="hint" id="subtitle" style="margin:0" hidden></p>
+          <div class="title-row">
+            <h1 id="title">Trip Ledger</h1>
             <span class="badge ok" id="roleBadge" hidden></span>
             <span class="badge" id="st" hidden></span>
           </div>
+          <p class="hero-sub" id="heroSub"></p>
         </div>
       </div>
+
       <div class="tools">
         <button class="icon-btn primary" id="exp" title="Export Excel" aria-label="Export Excel">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -49,6 +50,13 @@
         <button id="rst" hidden>Reset</button>
       </div>
     </div>
+
+    <nav class="nav-tabs" id="desktopTabs" aria-label="Trip sections">
+      <button type="button" class="tab-btn active" data-tab="overview">Overview</button>
+      <button type="button" class="tab-btn" data-tab="members">Members <span class="tab-cnt" id="tabMCount">0</span></button>
+      <button type="button" class="tab-btn" data-tab="expenses">Expenditure <span class="tab-cnt" id="tabECount">0</span></button>
+      <button type="button" class="tab-btn" data-tab="info">Trip Info &amp; Tickets <span class="tab-cnt" id="tabTCount">0</span></button>
+    </nav>
   </header>
 
   <main>
@@ -57,109 +65,277 @@
       <p class="hint">There are no upcoming trips scheduled right now.</p>
     </section>
 
-    <div class="trip-meta" id="tripMeta" aria-label="Trip details"></div>
-
     <section class="tripbar" id="tripbar" aria-label="Trip switcher" hidden>
-      <label class="f tripbar-sel"><span id="tripSelLabel">Upcoming trip</span><select id="tripsel"></select></label>
+      <label class="f tripbar-sel"><span id="tripSelLabel">Trip (upcoming &amp; backdated)</span><select id="tripsel"></select></label>
       <div class="tripbar-actions" id="tripAdminActions" hidden>
         <button class="primary" id="newtrip" type="button">+ New trip</button>
         <button id="deltrip" class="danger" type="button" hidden>Delete trip</button>
       </div>
     </section>
 
-    <div class="settings" id="settingsBar" hidden>
-      <label class="f" style="flex:2;min-width:200px">Trip name<input id="trip" readonly></label>
-      <label class="f" style="flex:1;min-width:150px">Trip date<input id="tdate" type="date" readonly></label>
-      <label class="f" style="flex:1;min-width:140px">Target per member (₹)<input id="target" class="num" type="number" inputmode="decimal" min="0" readonly></label>
+    <section class="panel admin-details" id="settingsBar" hidden>
+      <div class="sec-head">
+        <div>
+          <h2>Trip Details</h2>
+          <p class="hint" style="margin:0">Edit trip name, dates, target per member, route &amp; notes shown in Trip Info.</p>
+        </div>
+      </div>
+      <div class="settings-grid">
+        <label class="f">Trip name<input id="trip" placeholder="e.g. Balaji January 2027"></label>
+        <label class="f">Target per member (₹)<input id="target" class="num" type="number" inputmode="decimal" min="0"></label>
+        <label class="f">Start date<input id="tdate" type="date"></label>
+        <label class="f">End date<input id="tenddate" type="date"></label>
+        <label class="f full-span">Route / Destinations<input id="troute" placeholder="e.g. Kolhapur → Hubballi → Puri → Tirupati → Kolhapur"></label>
+        <label class="f full-span">Trip Info / Group Notes<textarea id="tnotes" rows="2" placeholder="Meeting point, stay, dress code, or general plan for friends..."></textarea></label>
+      </div>
+    </section>
+
+    <div id="appBody">
+      <!-- OVERVIEW TAB -->
+      <section class="tab-pane active" id="pane-overview">
+        <div class="kpi-grid" aria-live="polite">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-lbl">Collected</span>
+              <span class="kpi-pill ok" id="ovCollectPct">0%</span>
+            </div>
+            <div class="kpi-val" id="tc">₹ 0.00</div>
+            <div class="prog"><div class="prog-fill green" id="ovCollectBar"></div></div>
+            <div class="kpi-foot" id="ovTargetNote"></div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-lbl">Spent (Group + GST)</span>
+              <span class="kpi-pill warn" id="ovSpentPct">0%</span>
+            </div>
+            <div class="kpi-val" id="te">₹ 0.00</div>
+            <div class="prog"><div class="prog-fill amber" id="ovSpentBar"></div></div>
+            <div class="kpi-foot" id="ovExpCountNote"></div>
+          </div>
+
+          <div class="kpi-card" id="balbox">
+            <div class="kpi-top">
+              <span class="kpi-lbl">Refund per member</span>
+              <span class="kpi-pill" id="ovBalBadge">Balance</span>
+            </div>
+            <div class="kpi-val accent" id="refund">₹ 0.00</div>
+            <div class="kpi-foot">Balance left: <strong id="bal">₹ 0.00</strong></div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-lbl">Tickets &amp; Bookings</span>
+              <span class="kpi-pill blue" id="ovTicketPct">0%</span>
+            </div>
+            <div class="kpi-val" id="ovTickets">0 / 0</div>
+            <div class="prog"><div class="prog-fill blue" id="ovTicketBar"></div></div>
+            <div class="kpi-foot" id="ovTicketNote"></div>
+          </div>
+        </div>
+
+        <div class="ov-grid">
+          <div class="ov-main">
+            <section class="panel">
+              <div class="sec-head">
+                <h2>Trip Info</h2>
+                <button type="button" class="link-btn" data-jump="info">Details &rarr;</button>
+              </div>
+              <div class="info-summary" id="ovInfoBox"></div>
+            </section>
+
+            <section class="panel">
+              <div class="sec-head">
+                <h2>Tickets &amp; Bookings</h2>
+                <button type="button" class="link-btn" data-jump="info">All tickets &rarr;</button>
+              </div>
+              <div class="ticket-list" id="ovTicketList"></div>
+            </section>
+
+            <section class="panel">
+              <div class="sec-head">
+                <h2>Recent Expenditure</h2>
+                <button type="button" class="link-btn" data-jump="expenses">Full list &rarr;</button>
+              </div>
+              <div class="exp-mini" id="ovExpList"></div>
+            </section>
+          </div>
+
+          <aside class="ov-side">
+            <section class="panel receipt-panel">
+              <div class="sec-head">
+                <div>
+                  <h2>Group Contribution</h2>
+                  <p class="hint" style="margin:0">Live member-wise ledger</p>
+                </div>
+                <button type="button" class="link-btn" data-jump="members">Edit / View &rarr;</button>
+              </div>
+              <div class="receipt-slot" aria-hidden="true"></div>
+              <div class="receipt-paper">
+                <div class="receipt-head">
+                  <strong id="rcTrip">Trip Ledger</strong>
+                  <span class="badge blue">🇮🇳 INR (₹)</span>
+                </div>
+                <div class="receipt-totals">
+                  <div><span>Target / head</span><strong id="rcTarget"></strong></div>
+                  <div><span>Collected</span><strong id="rcCollected"></strong></div>
+                  <div><span>Spent</span><strong id="rcSpent"></strong></div>
+                  <div><span>Refund / head</span><strong id="rcRefund"></strong></div>
+                </div>
+                <div class="receipt-list" id="ovMemberReceipt"></div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <!-- MEMBERS TAB -->
+      <section class="tab-pane" id="pane-members" hidden>
+        <section class="panel" id="membersPanel">
+          <div class="sec-head">
+            <div>
+              <h2>Members &amp; Contributions</h2>
+              <p class="hint" style="margin:0">Exact member contributions, pending dues &amp; ID details</p>
+            </div>
+            <span class="sec-count" id="mCount"></span>
+          </div>
+          <div class="scroll">
+            <table id="mt">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th style="width:70px">Age</th>
+                  <th style="width:130px">Date of birth</th>
+                  <th style="width:165px">Identity No.</th>
+                  <th style="width:130px">Contribution (₹)</th>
+                  <th style="width:110px">Pending (₹)</th>
+                  <th class="act-col" style="width:36px"></th>
+                </tr>
+              </thead>
+              <tbody id="mb"></tbody>
+              <tfoot>
+                <tr>
+                  <td class="empty"></td>
+                  <td colspan="4" class="tlabel">Total contribution</td>
+                  <td class="n" id="mtc" data-label="Collected"></td>
+                  <td class="n" id="mtp" data-label="Pending"></td>
+                  <td class="empty act-col"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <button class="add primary" id="addm" hidden>+ Add member</button>
+        </section>
+      </section>
+
+      <!-- EXPENSES TAB -->
+      <section class="tab-pane" id="pane-expenses" hidden>
+        <section class="panel" id="expPanel">
+          <div class="sec-head">
+            <div>
+              <h2>Expenditure</h2>
+              <p class="hint" style="margin:0">Live group expenses including GST &amp; per-head breakdown</p>
+            </div>
+            <span class="sec-count" id="eCount"></span>
+          </div>
+          <div class="scroll">
+            <table id="et">
+              <thead>
+                <tr>
+                  <th>Expense</th>
+                  <th style="width:120px">Per head (₹)</th>
+                  <th style="width:140px">Group + GST (₹)</th>
+                  <th>Notes</th>
+                  <th class="act-col" style="width:36px"></th>
+                </tr>
+              </thead>
+              <tbody id="eb"></tbody>
+              <tfoot>
+                <tr>
+                  <td class="tlabel">Total expenditure</td>
+                  <td class="n" id="eth" data-label="Per head total"></td>
+                  <td class="n" id="etg" data-label="Group + GST total"></td>
+                  <td class="empty"></td>
+                  <td class="empty act-col"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <button class="add primary" id="adde" hidden>+ Add expense</button>
+          <p class="hint">Balance = total contribution − total Group + GST. Refund per member = balance ÷ number of members.</p>
+        </section>
+      </section>
+
+      <!-- TRIP INFO & TICKETS TAB -->
+      <section class="tab-pane" id="pane-info" hidden>
+        <section class="panel">
+          <div class="sec-head">
+            <div>
+              <h2>Trip Information</h2>
+              <p class="hint" style="margin:0">Dates, route &amp; group itinerary notes</p>
+            </div>
+          </div>
+          <div class="info-detail-grid" id="infoDetailBox"></div>
+        </section>
+
+        <section class="panel" id="ticketsPanel">
+          <div class="sec-head">
+            <div>
+              <h2>Tickets &amp; Bookings</h2>
+              <p class="hint" style="margin:0" id="ticketSubHint">Live booking status updated by admin</p>
+            </div>
+            <div class="filter-pills" id="ticketFilter" role="group" aria-label="Filter tickets">
+              <button type="button" class="pill-btn active" data-tfilter="all">All</button>
+              <button type="button" class="pill-btn" data-tfilter="booked">Booked</button>
+              <button type="button" class="pill-btn" data-tfilter="pending">Pending</button>
+            </div>
+          </div>
+          <div class="ticket-list" id="ticketList"></div>
+          <button class="add primary" id="addt" hidden>+ Add ticket / booking</button>
+        </section>
+      </section>
     </div>
-
-    <section class="stub" id="stub" aria-live="polite">
-      <div><small>Refund per member</small><b id="refund"></b></div>
-      <div><small>Collected</small><b id="tc"></b></div>
-      <div><small>Spent (Group + GST)</small><b id="te"></b></div>
-      <div id="balbox"><small>Balance left</small><b id="bal"></b></div>
-    </section>
-
-    <section class="panel" id="membersPanel">
-      <div class="sec-head">
-        <h2>Members &amp; contributions</h2>
-        <span class="sec-count" id="mCount"></span>
-      </div>
-      <div class="scroll">
-        <table id="mt">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Name</th>
-              <th style="width:70px">Age</th>
-              <th style="width:130px">Date of birth</th>
-              <th style="width:165px">Identity No.</th>
-              <th style="width:130px">Contribution (₹)</th>
-              <th style="width:100px">Pending (₹)</th>
-              <th class="act-col" style="width:36px"></th>
-            </tr>
-          </thead>
-          <tbody id="mb"></tbody>
-          <tfoot>
-            <tr>
-              <td class="empty"></td>
-              <td colspan="4" class="tlabel">Total contribution</td>
-              <td class="n" id="mtc" data-label="Collected"></td>
-              <td class="n" id="mtp" data-label="Pending"></td>
-              <td class="empty act-col"></td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      <button class="add" id="addm" hidden>+ Add member</button>
-    </section>
-
-    <section class="panel" id="expPanel">
-      <div class="sec-head">
-        <h2>Expenditure</h2>
-        <span class="sec-count" id="eCount"></span>
-      </div>
-      <div class="scroll">
-        <table id="et">
-          <thead>
-            <tr>
-              <th>Expense</th>
-              <th style="width:120px">Per head (₹)</th>
-              <th style="width:140px">Group + GST (₹)</th>
-              <th>Notes</th>
-              <th class="act-col" style="width:36px"></th>
-            </tr>
-          </thead>
-          <tbody id="eb"></tbody>
-          <tfoot>
-            <tr>
-              <td class="tlabel">Total expenditure</td>
-              <td class="n" id="eth" data-label="Per head total"></td>
-              <td class="n" id="etg" data-label="Group + GST total"></td>
-              <td class="empty"></td>
-              <td class="empty act-col"></td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      <button class="add" id="adde" hidden>+ Add expense</button>
-      <p class="hint">Balance = total contribution − total Group + GST. Refund per member = balance ÷ number of members.</p>
-    </section>
 
     <footer class="app-footer">
       <a href="/admin" id="adminLink">For admin, click here</a>
     </footer>
   </main>
 
+  <!-- Mobile Floating Bottom Nav -->
+  <nav class="bottom-nav" id="mobileNav" aria-label="Mobile navigation">
+    <button type="button" class="bnav-btn active" data-tab="overview">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Overview</span>
+    </button>
+    <button type="button" class="bnav-btn" data-tab="members">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Members</span>
+    </button>
+    <button type="button" class="bnav-btn" data-tab="expenses">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3a4 4 0 0 0 0-8"/></svg>
+      <span>Expenses</span>
+    </button>
+    <button type="button" class="bnav-btn" data-tab="info">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"/></svg>
+      <span>Tickets</span>
+    </button>
+  </nav>
+
   <dialog id="newModal" aria-labelledby="ntTitle">
     <form id="newForm" class="modal-form">
       <h2 id="ntTitle">Start new trip</h2>
-      <p class="hint" style="margin:0 0 12px">Your previous trip data will be kept safely in the trip list.</p>
+      <p class="hint" style="margin:0 0 4px">Your previous trip data will be kept safely in the trip list.</p>
       <label class="f">Trip name<input id="ntName" required placeholder="e.g. Goa March 2027"></label>
       <div class="modal-row">
-        <label class="f">Trip date<input id="ntDate" type="date"></label>
-        <label class="f">Target per member (₹)<input id="ntTarget" class="num" type="number" inputmode="decimal" min="0" value="0"></label>
+        <label class="f">Start date<input id="ntDate" type="date"></label>
+        <label class="f">End date<input id="ntEndDate" type="date"></label>
       </div>
+      <div class="modal-row">
+        <label class="f">Target per member (₹)<input id="ntTarget" class="num" type="number" inputmode="decimal" min="0" value="0"></label>
+        <label class="f">Route<input id="ntRoute" placeholder="e.g. Pune → Goa → Pune"></label>
+      </div>
+      <label class="f">Trip notes (optional)<input id="ntNotes" placeholder="e.g. 6 friends weekend trip"></label>
       <label class="chk"><input id="ntCopy" type="checkbox" checked><span>Copy members from current trip (reset contributions to ₹0)</span></label>
       <div class="modal-actions">
         <button type="button" id="ntCancel">Cancel</button>
@@ -171,7 +347,7 @@
   <dialog id="authModal" aria-labelledby="authTitle">
     <form id="authForm" class="modal-form">
       <h2 id="authTitle">Admin login</h2>
-      <p class="hint" style="margin:0">Sign in as <strong>Vishal Sannake</strong> (Admin / Owner) to manage upcoming &amp; backdated trips, members, and expenditures.</p>
+      <p class="hint" style="margin:0">Sign in as <strong>Vishal Sannake</strong> (Admin / Owner) to manage trips, members, expenditures &amp; ticket statuses.</p>
       <label class="f">Admin PIN<input id="authPin" type="password" autocomplete="current-password" required placeholder="Enter Admin PIN"></label>
       <p class="err" id="authErr" hidden></p>
       <div class="modal-actions">
