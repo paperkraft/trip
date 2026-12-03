@@ -861,14 +861,19 @@
     }
   }
 
-  function panMapForPopup(map, latLng, zoom, animate = true) {
+  function panMapForPopup(map, latLng, zoom, animate = true, onDone) {
     if (!map) return;
     const z = zoom ?? map.getZoom();
     const targetPt = map.project(latLng, z);
-    // Offset slightly north so marker rests in lower half and photo popup fits without top clipping
-    const shiftedCenter = map.unproject(L.point(targetPt.x, targetPt.y - 46), z);
-    if (animate) map.flyTo(shiftedCenter, z, { duration: 0.55 });
-    else map.setView(shiftedCenter, z);
+    const shiftY = map.getSize().y < 310 ? 78 : 90;
+    const shiftedCenter = map.unproject(L.point(targetPt.x, targetPt.y - shiftY), z);
+    if (animate) {
+      if (onDone) map.once('moveend', onDone);
+      map.flyTo(shiftedCenter, z, { duration: 0.45 });
+    } else {
+      map.setView(shiftedCenter, z);
+      if (onDone) onDone();
+    }
   }
 
   function updateMapNav(key, highlights) {
@@ -915,8 +920,10 @@
     const target = valid[st.step];
     const marker = st.markers[target.idx];
     if (st.map && marker) {
-      panMapForPopup(st.map, marker.getLatLng(), 12, true);
-      if (openPopup) marker.openPopup();
+      st.map.closePopup();
+      panMapForPopup(st.map, marker.getLatLng(), 12, true, () => {
+        if (openPopup && st.map && marker) marker.openPopup();
+      });
     }
     updateMapNav(key, S.highlights);
     renderHighlightStrip(key === 'ov' ? 'ovHighlightStrip' : 'infoHighlightStrip', S.highlights, key);
@@ -967,7 +974,7 @@
         ${nextLine}
       </div>`;
       marker.bindPopup(popHtml, {
-        offset: [0, -24],
+        offset: [0, -38],
         maxWidth: 210,
         autoPanPaddingTopLeft: [16, 16],
         autoPanPaddingBottomRight: [16, 16],
@@ -975,7 +982,6 @@
       marker.on('click', () => {
         st.showAll = false;
         st.step = stopPos;
-        panMapForPopup(st.map, marker.getLatLng(), Math.max(st.map.getZoom(), 11), true);
         updateMapNav(key, highlights);
         renderHighlightStrip(key === 'ov' ? 'ovHighlightStrip' : 'infoHighlightStrip', highlights, key);
       });
