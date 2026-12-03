@@ -1124,6 +1124,74 @@
   };
   setTimeout(hideSplash, 1200);
 
+  // PWA Service Worker & Install Prompt
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+
+  let deferredInstallPrompt = null;
+  const INSTALL_DISMISSED_KEY = 'sv-trips-install-dismissed';
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  function showInstallBanner(isApple) {
+    if (isStandalone) return;
+    $('installBtn').hidden = false;
+    try {
+      if (localStorage.getItem(INSTALL_DISMISSED_KEY) === '1') return;
+    } catch (e) {}
+    if (isApple) {
+      $('installMsg').textContent = 'Tap Share (↑) and select "Add to Home Screen"';
+      $('installAction').textContent = 'How to';
+    } else {
+      $('installMsg').textContent = 'Add to your home screen for quick mobile access';
+      $('installAction').textContent = 'Install';
+    }
+    $('installBanner').hidden = false;
+  }
+
+  async function triggerInstall() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice.catch(() => ({ outcome: 'dismissed' }));
+      deferredInstallPrompt = null;
+      if (choice.outcome === 'accepted') {
+        $('installBanner').hidden = true;
+        $('installBtn').hidden = true;
+      }
+      return;
+    }
+    if (isIos) {
+      alert('To install SV Trips on iPhone/iPad:\n1. Tap the Share button (↑) at the bottom of Safari.\n2. Scroll down and tap "Add to Home Screen".');
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    showInstallBanner(false);
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    $('installBanner').hidden = true;
+    $('installBtn').hidden = true;
+    showToast('SV Trips installed!');
+  });
+
+  $('installBtn').onclick = triggerInstall;
+  $('installAction').onclick = triggerInstall;
+  $('installClose').onclick = () => {
+    $('installBanner').hidden = true;
+    try {
+      localStorage.setItem(INSTALL_DISMISSED_KEY, '1');
+    } catch (e) {}
+  };
+
+  if (isIos && !isStandalone) {
+    showInstallBanner(true);
+  }
+
   switchTab('overview');
   syncSettingsInputs();
   rows(false);

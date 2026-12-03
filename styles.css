@@ -264,6 +264,49 @@ main {
   padding: 18px 18px 80px;
 }
 
+.install-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid #cbd5e1;
+  box-shadow: var(--shadow);
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+
+.install-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.install-info img {
+  border-radius: 10px;
+  flex: 0 0 auto;
+}
+
+.install-info strong {
+  display: block;
+  font-size: 14px;
+}
+
+.install-info small {
+  display: block;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.install-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
 .trip-hero {
   background: var(--card);
   border: 1px solid var(--line);
@@ -1528,6 +1571,7 @@ dialog::backdrop {
 
 @media print {
   .splash,
+  .install-bar,
   .topbar {
     position: static;
     border: 0;

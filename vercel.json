@@ -1,7 +1,7 @@
 {
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/admin/:file(styles\\.css|app\\.js|manifest\\.webmanifest|icon\\.svg|logo\\.png)", "destination": "/:file" },
+    { "source": "/admin/:file(styles\\.css|app\\.js|manifest\\.webmanifest|icon\\.svg|logo\\.png|logo-192\\.png|sw\\.js)", "destination": "/:file" },
     { "source": "/admin", "destination": "/index.html" },
     { "source": "/admin/(.*)", "destination": "/index.html" }
   ]
