@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Trip Ledger">
-  <title>Trip Ledger</title>
+  <meta name="apple-mobile-web-app-title" content="SV Trips">
+  <title>SV Trips</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
@@ -25,11 +25,10 @@
         <img class="brand-ico" src="icon.svg" alt="" width="36" height="36">
         <div class="brand-text">
           <div class="title-row">
-            <h1 id="title">Trip Ledger</h1>
+            <h1>SV Trips</h1>
             <span class="badge ok" id="roleBadge" hidden></span>
             <span class="badge" id="st" hidden></span>
           </div>
-          <p class="hero-sub" id="heroSub"></p>
         </div>
       </div>
 
@@ -88,6 +87,14 @@
         <label class="f full-span">Route / Destinations<input id="troute" placeholder="e.g. Kolhapur → Hubballi → Puri → Tirupati → Kolhapur"></label>
         <label class="f full-span">Trip Info / Group Notes<textarea id="tnotes" rows="2" placeholder="Meeting point, stay, dress code, or general plan for friends..."></textarea></label>
       </div>
+    </section>
+
+    <section class="trip-hero" id="tripHero">
+      <div class="trip-hero-top">
+        <h2 class="trip-hero-title" id="tripTitle">Trip Ledger</h2>
+        <span class="badge blue" id="tripHeroDates"></span>
+      </div>
+      <p class="trip-hero-route" id="heroSub"></p>
     </section>
 
     <div id="appBody">

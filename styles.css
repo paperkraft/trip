@@ -33,6 +33,7 @@ body {
   color: var(--ink);
   font: 400 15.5px/1.5 'Plus Jakarta Sans', Mukta, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 .topbar {
@@ -263,6 +264,38 @@ main {
   padding: 18px 18px 80px;
 }
 
+.trip-hero {
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: 16px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+
+.trip-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.trip-hero-title {
+  font: 800 clamp(20px, 3vw, 26px)/1.2 'Plus Jakarta Sans', Mukta, sans-serif;
+  letter-spacing: -.02em;
+  margin: 0;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.trip-hero-route {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--mute);
+  word-break: break-word;
+}
+
 .tripbar {
   display: flex;
   flex-wrap: wrap;
@@ -442,6 +475,11 @@ textarea {
   align-items: start;
 }
 
+.ov-main,
+.ov-side {
+  min-width: 0;
+}
+
 .ov-main {
   display: flex;
   flex-direction: column;
@@ -455,6 +493,7 @@ textarea {
   border-radius: 16px;
   padding: 16px 18px;
   margin-bottom: 16px;
+  min-width: 0;
 }
 
 .ov-grid .panel {
@@ -573,15 +612,16 @@ textarea {
 
 .ticket-route {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: minmax(0, auto) minmax(32px, 1fr) minmax(0, auto);
   align-items: center;
   gap: 10px;
 }
 
 .ticket-code {
-  font-size: 17px;
+  font-size: clamp(14px, 3.6vw, 17px);
   font-weight: 800;
   letter-spacing: -.01em;
+  word-break: break-word;
 }
 
 .ticket-line {
@@ -1099,7 +1139,17 @@ dialog::backdrop {
   }
 
   main {
-    padding: 14px 12px 96px;
+    padding: 12px 12px 96px;
+  }
+
+  .trip-hero {
+    padding: 12px 14px;
+    border-radius: 14px;
+    margin-bottom: 12px;
+  }
+
+  .trip-hero-title {
+    font-size: 19px;
   }
 
   .kpi-grid {
@@ -1107,12 +1157,52 @@ dialog::backdrop {
   }
 
   .kpi-card {
-    padding: 12px;
+    padding: 11px 12px;
     border-radius: 14px;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .kpi-top {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .kpi-lbl {
+    font-size: 12px;
+  }
+
+  .kpi-pill {
+    font-size: 10.5px;
+    padding: 1px 7px;
   }
 
   .kpi-val {
-    font-size: 19px;
+    font-size: clamp(16px, 4.4vw, 20px);
+    overflow-wrap: anywhere;
+  }
+
+  .kpi-foot {
+    font-size: 11.5px;
+  }
+
+  .receipt-paper {
+    padding: 14px 12px 12px;
+  }
+
+  .receipt-totals > div {
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .rc-amt {
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .ticket-sub {
+    flex-wrap: wrap;
+    gap: 2px 8px;
   }
 
   .panel {
@@ -1230,9 +1320,15 @@ dialog::backdrop {
   }
 
   body.viewer #mb td.m-name {
-    font-size: 15.5px;
+    font-size: 15px;
     font-weight: 700;
-    padding-right: 92px;
+    padding-right: 98px;
+    min-width: 0;
+  }
+
+  body.viewer .m-name-wrap {
+    align-items: center;
+    min-width: 0;
   }
 
   body.viewer #mb td.m-pend {
@@ -1243,6 +1339,7 @@ dialog::backdrop {
     font-size: 11.5px;
     padding: 2px 9px;
     border-radius: 999px;
+    white-space: nowrap;
   }
 
   body.viewer #mb td.m-pend.clear {

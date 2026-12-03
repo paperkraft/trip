@@ -416,6 +416,7 @@
   function setEmptyViewerState(empty) {
     const canEdit = isAdminRoute && isAdmin;
     $('emptyViewer').hidden = !empty;
+    $('tripHero').hidden = empty;
     $('appBody').hidden = empty;
     $('desktopTabs').hidden = empty;
     $('mobileNav').hidden = empty;
@@ -512,9 +513,10 @@
 
     if (!S) {
       setEmptyViewerState(true);
-      $('title').textContent = 'Trip Ledger';
+      $('tripTitle').textContent = 'SV Trips';
+      $('tripHeroDates').textContent = '';
       $('heroSub').textContent = '';
-      document.title = 'Trip Ledger';
+      document.title = 'SV Trips';
       return;
     }
     setEmptyViewerState(false);
@@ -668,11 +670,12 @@
           .join('')
       : '<p class="hint" style="margin:0">No expenses added yet.</p>';
 
-    // Header & Trip Info
-    $('title').textContent = S.trip || 'Trip Ledger';
-    document.title = S.trip || 'Trip Ledger';
-    const subParts = [fmtDateRange(S.date, S.endDate), S.route].filter(Boolean);
-    $('heroSub').textContent = subParts.join(' · ');
+    // Trip Hero Banner & Page Title (header stays "SV Trips")
+    $('tripTitle').textContent = S.trip || 'Untitled Trip';
+    $('tripHeroDates').textContent = fmtDateRange(S.date, S.endDate);
+    $('heroSub').textContent = S.route || '';
+    $('heroSub').hidden = !S.route;
+    document.title = S.trip ? `${S.trip} — SV Trips` : 'SV Trips';
 
     renderInfoBlocks(S);
     renderTripSelector();
