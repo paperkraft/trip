@@ -10,7 +10,7 @@
     date: '2027-01-10',
     endDate: '2027-01-16',
     route: 'Kolhapur → Hubballi → Puri → Tirupati → Kolhapur',
-    notes: '6 friends group darshan & rail trip. Contributions, GST expenses & ticket booking status updated live.',
+    notes: '- 6 friends group darshan & rail trip\n- Contributions & GST expenses updated live\n- Check Tickets tab for booked vs pending status',
     target: 4000,
     members: [
       ['Nilesh Patil', 33, '10-06-1994', 4000],
@@ -246,6 +246,7 @@
     $('roleBadge').hidden = !canEdit;
     if (canEdit) $('roleBadge').textContent = `Admin: ${OWNER}`;
 
+    $('adminFooter').hidden = !isAdminRoute;
     $('authBtn').hidden = !isAdminRoute;
     if (isAdminRoute) $('authBtn').textContent = canEdit ? 'Lock admin' : 'Admin login';
 
@@ -267,7 +268,7 @@
       adminLink.textContent = '← Back to viewer';
     } else {
       adminLink.href = '/admin';
-      adminLink.textContent = 'For admin, click here';
+      adminLink.textContent = 'Admin';
     }
   }
 
@@ -426,17 +427,27 @@
     $('share').hidden = empty;
   }
 
+  function renderNotesBullets(notes) {
+    const raw = String(notes || '').trim();
+    if (!raw) return '<ul class="info-bullets"><li>No extra notes added yet.</li></ul>';
+    let items = raw.split(/\r?\n/).map(l => l.replace(/^\s*(?:[-*•]+|\d+[.)])\s*/, '').trim()).filter(Boolean);
+    if (items.length === 1) {
+      const parts = items[0].split(/\s*[•;]\s*|(?<=[.!?])\s+(?=[A-Z0-9])/).map(s => s.trim()).filter(Boolean);
+      if (parts.length > 1) items = parts;
+    }
+    return `<ul class="info-bullets">${items.map(item => `<li>${esc(item)}</li>`).join('')}</ul>`;
+  }
+
   function renderInfoBlocks(S) {
     const dates = fmtDateRange(S.date, S.endDate);
     const route = S.route || 'Route not added yet';
-    const notes = S.notes || 'No extra notes added yet.';
     const booked = S.tickets.filter(t => t.status === 'booked').length;
     const totalTk = S.tickets.length;
     const html = `
       <div class="info-item"><small>Trip Dates</small><strong>📅 ${esc(dates)}</strong></div>
       <div class="info-item"><small>Target / Member</small><strong>🎯 ${esc(inrShort(num(S.target)))} (${S.members.length} friends)</strong></div>
       <div class="info-item full"><small>Route / Destinations</small><strong>🗺️ ${esc(route)}</strong></div>
-      <div class="info-item full"><small>Group Notes &amp; Plan</small><p>${esc(notes)}</p></div>
+      <div class="info-item full"><small>Group Notes &amp; Plan</small>${renderNotesBullets(S.notes)}</div>
       <div class="info-item full"><small>Ticket Readiness</small><strong>🎫 ${totalTk ? `${booked} of ${totalTk} Booked (${totalTk - booked} Pending)` : 'No tickets added yet'}</strong></div>`;
     $('ovInfoBox').innerHTML = html;
     $('infoDetailBox').innerHTML = html;
