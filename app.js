@@ -642,12 +642,9 @@
       ? (totalTk - booked > 0 ? `${totalTk - booked} pending booking` : 'All tickets confirmed')
       : 'No tickets listed';
 
-    // Receipt card
-    $('rcTrip').textContent = S.trip || 'Trip Ledger';
+    // Group Contribution card
     $('rcTarget').textContent = inrShort(T);
-    $('rcCollected').textContent = inrShort(tc);
-    $('rcSpent').textContent = inrShort(eg);
-    $('rcRefund').textContent = n ? inrShort(bal / n) : '—';
+    $('rcPending').textContent = tp > 0 ? inrShort(tp) : 'All paid';
 
     $('ovMemberReceipt').innerHTML = S.members
       .map(m => {

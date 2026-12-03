@@ -191,7 +191,7 @@
           </div>
 
           <aside class="ov-side">
-            <section class="panel receipt-panel">
+            <section class="panel">
               <div class="sec-head">
                 <div>
                   <h2>Group Contribution</h2>
@@ -199,20 +199,11 @@
                 </div>
                 <button type="button" class="link-btn" data-jump="members">View &rarr;</button>
               </div>
-              <div class="receipt-slot" aria-hidden="true"></div>
-              <div class="receipt-paper">
-                <div class="receipt-head">
-                  <strong id="rcTrip">Trip Ledger</strong>
-                  <span class="badge blue">🇮🇳 INR (₹)</span>
-                </div>
-                <div class="receipt-totals">
-                  <div><span>Target / head</span><strong id="rcTarget"></strong></div>
-                  <div><span>Collected</span><strong id="rcCollected"></strong></div>
-                  <div><span>Spent</span><strong id="rcSpent"></strong></div>
-                  <div><span>Refund / head</span><strong id="rcRefund"></strong></div>
-                </div>
-                <div class="receipt-list" id="ovMemberReceipt"></div>
+              <div class="contrib-summary">
+                <div class="info-item"><small>Target / head</small><strong id="rcTarget"></strong></div>
+                <div class="info-item"><small>Total pending</small><strong id="rcPending"></strong></div>
               </div>
+              <div class="receipt-list" id="ovMemberReceipt"></div>
             </section>
           </aside>
         </div>
