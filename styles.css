@@ -835,6 +835,27 @@ body.fs-open .bottom-nav {
   filter: drop-shadow(0 2px 4px rgba(15, 23, 42, .3));
 }
 
+.map-dir-inout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .22);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.map-dir-inout svg {
+  width: 13px;
+  height: 13px;
+  fill: #0f172a;
+  stroke: none;
+}
+
 .map-nav {
   display: flex;
   flex-wrap: wrap;

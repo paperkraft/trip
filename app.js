@@ -559,32 +559,56 @@
 
   // Indian Railways major junction network for realistic rail corridors
   const RAIL_NODES = {
-    KOP: { n: 'Kolhapur', p: [16.7028, 74.2435] },
-    MRJ: { n: 'Miraj Jn', p: [16.8273, 74.6517] },
-    BGM: { n: 'Belagavi', p: [15.8497, 74.5053] },
-    DWR: { n: 'Dharwad', p: [15.4518, 75.004] },
-    UBL: { n: 'Hubballi Jn', p: [15.3458, 75.1489] },
-    GDG: { n: 'Gadag Jn', p: [15.432, 75.638] },
-    HPT: { n: 'Hosapete Jn', p: [15.2689, 76.3909] },
-    BAY: { n: 'Ballari Jn', p: [15.1394, 76.9214] },
-    GTL: { n: 'Guntakal Jn', p: [15.1667, 77.3667] },
-    GY: { n: 'Gooty Jn', p: [15.119, 77.637] },
-    HX: { n: 'Kadapa', p: [14.4673, 78.8242] },
-    RU: { n: 'Renigunta Jn', p: [13.6366, 79.5122] },
-    TPTY: { n: 'Tirupati', p: [13.6288, 79.4239] },
-    NDL: { n: 'Nandyal', p: [15.4786, 78.4836] },
+    KOP: { n: 'Kolhapur', p: [16.7026, 74.2392] },
+    HTK: { n: 'Hatkanangale', p: [16.7453, 74.4394] },
+    MRJ: { n: 'Miraj Jn', p: [16.826, 74.6485] },
+    KUD: { n: 'Kudachi', p: [16.6317, 74.8555] },
+    GPB: { n: 'Ghataprabha', p: [16.245, 74.782] },
+    BGM: { n: 'Belagavi', p: [15.8476, 74.5133] },
+    LD: { n: 'Londa Jn', p: [15.4682, 74.5194] },
+    DWR: { n: 'Dharwad', p: [15.4446, 75.0029] },
+    UBL: { n: 'Hubballi Jn', p: [15.3458, 75.1494] },
+    GDG: { n: 'Gadag Jn', p: [15.4292, 75.6377] },
+    KBL: { n: 'Koppal', p: [15.3458, 76.1544] },
+    HPT: { n: 'Hosapete Jn', p: [15.2689, 76.3895] },
+    BAY: { n: 'Ballari Jn', p: [15.1445, 76.9248] },
+    GTL: { n: 'Guntakal Jn', p: [15.167, 77.3672] },
+    DNE: { n: 'Dhone Jn', p: [15.3948, 77.8725] },
+    NDL: { n: 'Nandyal Jn', p: [15.4754, 78.4775] },
+    MRK: { n: 'Markapur Road', p: [15.7366, 79.2707] },
+    NRT: { n: 'Narasaraopet', p: [16.2355, 80.0493] },
     GNT: { n: 'Guntur Jn', p: [16.3067, 80.4365] },
     BZA: { n: 'Vijayawada Jn', p: [16.5186, 80.6199] },
-    GDR: { n: 'Gudur Jn', p: [14.1487, 79.8505] },
-    NLR: { n: 'Nellore', p: [14.4426, 79.9865] },
-    OGL: { n: 'Ongole', p: [15.5057, 80.0499] },
+    EE: { n: 'Eluru', p: [16.7107, 81.0952] },
+    TDD: { n: 'Tadepalligudem', p: [16.8145, 81.5269] },
     RJY: { n: 'Rajahmundry', p: [16.9891, 81.784] },
+    SLO: { n: 'Samalkot Jn', p: [17.0531, 82.1677] },
+    TUNI: { n: 'Tuni', p: [17.3574, 82.5462] },
+    AKP: { n: 'Anakapalle', p: [17.6914, 83.0038] },
+    DVD: { n: 'Duvvada', p: [17.701, 83.149] },
     VSKP: { n: 'Visakhapatnam Jn', p: [17.7219, 83.2896] },
-    VZM: { n: 'Vizianagaram Jn', p: [18.1167, 83.4] },
-    BAM: { n: 'Brahmapur', p: [19.3149, 84.7941] },
+    VZM: { n: 'Vizianagaram Jn', p: [18.118, 83.4036] },
+    CHE: { n: 'Srikakulam Rd', p: [18.4098, 83.8965] },
+    PSA: { n: 'Palasa', p: [18.7726, 84.4106] },
+    BAM: { n: 'Brahmapur', p: [19.3095, 84.7938] },
+    BALU: { n: 'Balugaon', p: [19.7495, 85.2073] },
     KUR: { n: 'Khurda Road Jn', p: [20.153, 85.7069] },
     BBS: { n: 'Bhubaneswar', p: [20.2669, 85.8434] },
     PURI: { n: 'Puri', p: [19.8077, 85.839] },
+    TEL: { n: 'Tenali Jn', p: [16.2428, 80.64] },
+    CLX: { n: 'Chirala', p: [15.8239, 80.3522] },
+    OGL: { n: 'Ongole', p: [15.5057, 80.0499] },
+    KVZ: { n: 'Kavali', p: [14.9132, 79.9944] },
+    NLR: { n: 'Nellore', p: [14.4426, 79.9865] },
+    GDR: { n: 'Gudur Jn', p: [14.1487, 79.8505] },
+    RU: { n: 'Renigunta Jn', p: [13.6366, 79.5122] },
+    TPTY: { n: 'Tirupati', p: [13.6288, 79.4198] },
+    KOU: { n: 'Koduru', p: [13.9565, 79.3547] },
+    RJP: { n: 'Rajampet', p: [14.1954, 79.1583] },
+    HX: { n: 'Kadapa', p: [14.4673, 78.8242] },
+    YA: { n: 'Yerraguntla Jn', p: [14.6358, 78.5382] },
+    TU: { n: 'Tadipatri', p: [14.9091, 78.0092] },
+    GY: { n: 'Gooty Jn', p: [15.119, 77.637] },
     PUNE: { n: 'Pune Jn', p: [18.5289, 73.8744] },
     CSMT: { n: 'Mumbai CSMT', p: [18.9398, 72.8355] },
     SUR: { n: 'Solapur Jn', p: [17.6599, 75.9064] },
@@ -599,14 +623,17 @@
   };
 
   const RAIL_EDGES = [
-    ['KOP', 'MRJ'], ['MRJ', 'PUNE'], ['PUNE', 'CSMT'], ['PUNE', 'SUR'], ['SUR', 'GTL'], ['SUR', 'SC'],
-    ['MRJ', 'BGM'], ['BGM', 'DWR'], ['DWR', 'UBL'], ['UBL', 'SBC'], ['UBL', 'GDG'], ['GDG', 'HPT'],
-    ['HPT', 'BAY'], ['BAY', 'GTL'], ['GTL', 'SBC'], ['GTL', 'SC'], ['GTL', 'GY'], ['GY', 'HX'],
-    ['HX', 'RU'], ['RU', 'TPTY'], ['TPTY', 'MAS'], ['RU', 'GDR'], ['GDR', 'MAS'], ['GDR', 'NLR'],
-    ['NLR', 'OGL'], ['OGL', 'BZA'], ['GTL', 'NDL'], ['NDL', 'GNT'], ['GNT', 'BZA'], ['SC', 'BZA'],
-    ['BZA', 'RJY'], ['RJY', 'VSKP'], ['VSKP', 'VZM'], ['VZM', 'BAM'], ['BAM', 'KUR'], ['KUR', 'PURI'],
-    ['KUR', 'BBS'], ['BBS', 'HWH'], ['CSMT', 'ADI'], ['ADI', 'NDLS'], ['CSMT', 'NGP'], ['NGP', 'BPL'],
-    ['BPL', 'NDLS'], ['SC', 'NGP'], ['NGP', 'HWH'], ['NGP', 'BZA'],
+    ['KOP', 'HTK'], ['HTK', 'MRJ'], ['MRJ', 'PUNE'], ['PUNE', 'CSMT'], ['PUNE', 'SUR'], ['SUR', 'GTL'], ['SUR', 'SC'],
+    ['MRJ', 'KUD'], ['KUD', 'GPB'], ['GPB', 'BGM'], ['BGM', 'LD'], ['LD', 'DWR'], ['DWR', 'UBL'],
+    ['UBL', 'SBC'], ['UBL', 'GDG'], ['GDG', 'KBL'], ['KBL', 'HPT'], ['HPT', 'BAY'], ['BAY', 'GTL'],
+    ['GTL', 'SBC'], ['GTL', 'SC'], ['GTL', 'GY'], ['GY', 'TU'], ['TU', 'YA'], ['YA', 'HX'],
+    ['HX', 'RJP'], ['RJP', 'KOU'], ['KOU', 'RU'], ['RU', 'TPTY'], ['TPTY', 'MAS'], ['RU', 'GDR'], ['GDR', 'MAS'],
+    ['GDR', 'NLR'], ['NLR', 'KVZ'], ['KVZ', 'OGL'], ['OGL', 'CLX'], ['CLX', 'TEL'], ['TEL', 'BZA'],
+    ['GTL', 'DNE'], ['DNE', 'NDL'], ['NDL', 'MRK'], ['MRK', 'NRT'], ['NRT', 'GNT'], ['GNT', 'BZA'], ['SC', 'BZA'],
+    ['BZA', 'EE'], ['EE', 'TDD'], ['TDD', 'RJY'], ['RJY', 'SLO'], ['SLO', 'TUNI'], ['TUNI', 'AKP'], ['AKP', 'DVD'], ['DVD', 'VSKP'],
+    ['VSKP', 'VZM'], ['VZM', 'CHE'], ['CHE', 'PSA'], ['PSA', 'BAM'], ['BAM', 'BALU'], ['BALU', 'KUR'],
+    ['KUR', 'PURI'], ['KUR', 'BBS'], ['BBS', 'HWH'], ['CSMT', 'ADI'], ['ADI', 'NDLS'],
+    ['CSMT', 'NGP'], ['NGP', 'BPL'], ['BPL', 'NDLS'], ['SC', 'NGP'], ['NGP', 'HWH'], ['NGP', 'BZA'],
   ];
 
   const ROAD_CACHE_KEY = 'sv-trips-road-cache-v2';
@@ -649,11 +676,40 @@
     return { code: best, km: bestKm };
   }
 
-  function buildTrainCorridor(a, b) {
+  function buildRailSnapMap(valid) {
+    const snap = {};
+    const bestScore = {};
+    const items = valid || [];
+    items.forEach(({ h }, idx) => {
+      const pt = [Number(h.lat), Number(h.lng)];
+      const near = nearestRailNode(pt);
+      if (!near.code || near.km > 15) return;
+      const prevTrain = idx > 0 && inferLegMode(items[idx - 1].h, h) === 'train';
+      const nextTrain = idx < items.length - 1 && inferLegMode(h, items[idx + 1].h) === 'train';
+      const isTrainStop = prevTrain || nextTrain;
+      // Only snap a rail junction to a non-train stop if it sits right at the station (< 2.5 km)
+      if (!isTrainStop && near.km > 2.5) return;
+      const score = (isTrainStop ? 0 : 100) + near.km;
+      if (bestScore[near.code] == null || score < bestScore[near.code]) {
+        bestScore[near.code] = score;
+        snap[near.code] = pt;
+      }
+    });
+    return snap;
+  }
+
+  function buildTrainCorridor(a, b, snapMap = {}) {
+    const nodePos = code => snapMap[code] || RAIL_NODES[code].p;
     const start = nearestRailNode(a);
     const end = nearestRailNode(b);
     if (!start.code || !end.code || start.km > 180 || end.km > 180 || start.code === end.code) {
-      return { pts: [a, b], viaNodes: [] };
+      const pIdA = `PT:${a[0].toFixed(4)},${a[1].toFixed(4)}`;
+      const pIdB = `PT:${b[0].toFixed(4)},${b[1].toFixed(4)}`;
+      return {
+        nodes: [{ id: pIdA, p: a }, { id: pIdB, p: b }],
+        pts: [a, b],
+        viaNodes: [],
+      };
     }
 
     const adj = {};
@@ -688,7 +744,15 @@
       }
     }
 
-    if (dist[end.code] === Infinity) return { pts: [a, b], viaNodes: [] };
+    if (dist[end.code] === Infinity) {
+      const pIdA = `PT:${a[0].toFixed(4)},${a[1].toFixed(4)}`;
+      const pIdB = `PT:${b[0].toFixed(4)},${b[1].toFixed(4)}`;
+      return {
+        nodes: [{ id: pIdA, p: a }, { id: pIdB, p: b }],
+        pts: [a, b],
+        viaNodes: [],
+      };
+    }
 
     const chain = [];
     let curCode = end.code;
@@ -697,30 +761,33 @@
       curCode = prev[curCode];
     }
 
-    const pts = [];
+    const nodes = [];
     const viaNodes = [];
-    if (start.km > 20) {
-      pts.push(a);
-      pts.push(RAIL_NODES[chain[0]].p);
-      viaNodes.push(RAIL_NODES[chain[0]]);
+    if (start.km > 15) {
+      nodes.push({ id: `PT:${a[0].toFixed(4)},${a[1].toFixed(4)}`, p: a });
+      nodes.push({ id: `N:${chain[0]}`, p: nodePos(chain[0]), code: chain[0] });
+      if (!snapMap[chain[0]]) viaNodes.push({ ...RAIL_NODES[chain[0]], code: chain[0], p: nodePos(chain[0]) });
     } else {
-      pts.push(a);
+      nodes.push({ id: `N:${chain[0]}`, p: snapMap[chain[0]] || a, code: chain[0] });
     }
 
     for (let i = 1; i < chain.length - 1; i++) {
-      pts.push(RAIL_NODES[chain[i]].p);
-      viaNodes.push(RAIL_NODES[chain[i]]);
+      const code = chain[i];
+      const p = nodePos(code);
+      nodes.push({ id: `N:${code}`, p, code });
+      if (!snapMap[code]) viaNodes.push({ ...RAIL_NODES[code], code, p });
     }
 
-    if (end.km > 20) {
-      pts.push(RAIL_NODES[chain[chain.length - 1]].p);
-      pts.push(b);
-      if (chain.length > 1) viaNodes.push(RAIL_NODES[chain[chain.length - 1]]);
+    const lastCode = chain[chain.length - 1];
+    if (end.km > 15) {
+      nodes.push({ id: `N:${lastCode}`, p: nodePos(lastCode), code: lastCode });
+      nodes.push({ id: `PT:${b[0].toFixed(4)},${b[1].toFixed(4)}`, p: b });
+      if (chain.length > 1 && !snapMap[lastCode]) viaNodes.push({ ...RAIL_NODES[lastCode], code: lastCode, p: nodePos(lastCode) });
     } else {
-      pts.push(b);
+      nodes.push({ id: `N:${lastCode}`, p: snapMap[lastCode] || b, code: lastCode });
     }
 
-    return { pts, viaNodes };
+    return { nodes, pts: nodes.map(n => n.p), viaNodes };
   }
 
   function inferLegMode(fromH, toH) {
@@ -870,6 +937,16 @@
     L.marker(pos, { icon, interactive: false }).addTo(layer);
   }
 
+  function addInOutArrow(layer, pos, deg) {
+    const revDeg = (deg + 180) % 360;
+    const html = `<div class="map-dir-inout">
+      <svg viewBox="0 0 24 24" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M12 2l7 18-7-4-7 4z"/></svg>
+      <svg viewBox="0 0 24 24" style="transform:rotate(${revDeg.toFixed(1)}deg)"><path d="M12 2l7 18-7-4-7 4z"/></svg>
+    </div>`;
+    const icon = L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] });
+    L.marker(pos, { icon, interactive: false }).addTo(layer);
+  }
+
   function drawPolylineArrows(layer, pts, color) {
     if (pts.length < 2) return;
     // Place an arrow near the start (visible when zoomed in on stop) and at middle segments
@@ -922,6 +999,9 @@
     if (legendEl) legendEl.hidden = false;
     const token = ++st.token;
     const pendingFetches = [];
+    const railSnapMap = buildRailSnapMap(valid);
+    const railEdges = new Map();
+    const railJunctions = new Map();
 
     legs.forEach(leg => {
       const a = [Number(leg.from.lat), Number(leg.from.lng)];
@@ -930,17 +1010,31 @@
       const label = `${leg.isReturn ? 'Return ' : ''}${leg.mode === 'train' ? '🚆 Train' : leg.mode === 'flight' ? '✈️ Flight' : '🚗 Road'}: ${leg.from.name || 'Stop'} → ${leg.to.name || 'Stop'}`;
 
       if (leg.mode === 'train') {
-        const { pts, viaNodes } = buildTrainCorridor(a, b);
-        const bed = L.polyline(pts, { color: '#0f172a', weight: 5, opacity: 0.85 }).addTo(st.routeLayer);
-        const ties = L.polyline(pts, { color: '#f8fafc', weight: 2.2, dashArray: '6 8', opacity: 0.95 }).addTo(st.routeLayer);
-        bed.bindTooltip(label, { sticky: true });
-        ties.bindTooltip(label, { sticky: true });
+        const { nodes, viaNodes } = buildTrainCorridor(a, b, railSnapMap);
         viaNodes.forEach(vn => {
-          L.circleMarker(vn.p, { radius: 3.5, color: '#0f172a', weight: 1.5, fillColor: '#fff', fillOpacity: 1 })
-            .bindTooltip(`🚆 ${vn.n}`, { direction: 'top' })
-            .addTo(st.routeLayer);
+          if (!railJunctions.has(vn.code)) railJunctions.set(vn.code, vn);
         });
-        drawPolylineArrows(st.routeLayer, pts, '#0f172a');
+        for (let i = 0; i < nodes.length - 1; i++) {
+          const u = nodes[i];
+          const v = nodes[i + 1];
+          if (u.id === v.id) continue;
+          const forward = u.id < v.id;
+          const keyId = forward ? `${u.id}|${v.id}` : `${v.id}|${u.id}`;
+          let edge = railEdges.get(keyId);
+          if (!edge) {
+            edge = {
+              p1: forward ? u.p : v.p,
+              p2: forward ? v.p : u.p,
+              hasFwd: false,
+              hasRev: false,
+              labels: new Set(),
+            };
+            railEdges.set(keyId, edge);
+          }
+          if (forward) edge.hasFwd = true;
+          else edge.hasRev = true;
+          edge.labels.add(label);
+        }
       } else if (leg.mode === 'flight') {
         const pts = [a, b];
         L.polyline(pts, { color: '#7c3aed', weight: 2.5, dashArray: '4 8', opacity: 0.85 })
@@ -958,6 +1052,37 @@
           pendingFetches.push(fetchRoadRoute(a, b));
         }
       }
+    });
+
+    // Draw merged deduplicated railway edges with single or in/out arrows
+    railEdges.forEach(edge => {
+      const pts = [edge.p1, edge.p2];
+      const both = edge.hasFwd && edge.hasRev;
+      const tip = (both ? '🚆 Shared Track (In & Out): ' : '') + [...edge.labels].join(' · ');
+      L.polyline(pts, { color: '#0f172a', weight: 5, opacity: 0.85 })
+        .bindTooltip(tip, { sticky: true })
+        .addTo(st.routeLayer);
+      L.polyline(pts, { color: '#f8fafc', weight: 2.2, dashArray: '6 8', opacity: 0.95 })
+        .bindTooltip(tip, { sticky: true })
+        .addTo(st.routeLayer);
+
+      const d = Math.hypot(edge.p2[0] - edge.p1[0], edge.p2[1] - edge.p1[1]);
+      if (d > 0.04) {
+        const mid = [(edge.p1[0] + edge.p2[0]) / 2, (edge.p1[1] + edge.p2[1]) / 2];
+        const degFwd = bearingDeg(edge.p1, edge.p2);
+        if (both) {
+          addInOutArrow(st.routeLayer, mid, degFwd);
+        } else {
+          const deg = edge.hasFwd ? degFwd : bearingDeg(edge.p2, edge.p1);
+          addDirectionArrow(st.routeLayer, mid, deg, '#0f172a');
+        }
+      }
+    });
+
+    railJunctions.forEach(vn => {
+      L.circleMarker(vn.p, { radius: 3.5, color: '#0f172a', weight: 1.5, fillColor: '#fff', fillOpacity: 1 })
+        .bindTooltip(`🚆 ${vn.n}`, { direction: 'top' })
+        .addTo(st.routeLayer);
     });
 
     if (pendingFetches.length) {
