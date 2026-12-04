@@ -637,6 +637,89 @@ textarea {
 }
 
 /* Trip Highlights Map & Photo Pins */
+.map-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.map-fs-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 410;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .94);
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .18);
+  color: var(--ink);
+}
+
+.map-fs-btn svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-fs-btn .fs-exit {
+  display: none;
+}
+
+.panel.map-fs .map-fs-btn .fs-enter {
+  display: none;
+}
+
+.panel.map-fs .map-fs-btn .fs-exit {
+  display: block;
+}
+
+body.fs-open {
+  overflow: hidden;
+}
+
+body.fs-open .topbar,
+body.fs-open .bottom-nav {
+  display: none !important;
+}
+
+.panel.map-fs {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  padding: 12px 14px max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+}
+
+.panel.map-fs .map-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.panel.map-fs .map-box,
+.panel.map-fs .map-box-lg {
+  height: 100% !important;
+}
+
+.panel.map-fs .hl-return-bar,
+.panel.map-fs .hl-editor-list,
+.panel.map-fs #addh,
+.panel.map-fs .mob-hide-viewer {
+  display: none !important;
+}
+
 .map-box {
   height: 330px;
   width: 100%;

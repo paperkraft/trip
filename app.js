@@ -253,7 +253,43 @@
     } catch (e) {}
   };
 
+  function closeMapFullscreen() {
+    document.querySelectorAll('.panel.map-fs').forEach(p => p.classList.remove('map-fs'));
+    document.body.classList.remove('fs-open');
+    ['ov', 'info'].forEach(k => {
+      if (mapState[k] && mapState[k].map) {
+        setTimeout(() => mapState[k].map.invalidateSize(), 60);
+      }
+    });
+  }
+
+  function toggleMapFullscreen(key) {
+    const panel = $(key === 'ov' ? 'ovMapPanel' : 'highlightsPanel');
+    if (!panel) return;
+    const entering = !panel.classList.contains('map-fs');
+    closeMapFullscreen();
+    if (entering) {
+      panel.classList.add('map-fs');
+      document.body.classList.add('fs-open');
+    }
+    const st = mapState[key];
+    if (st && st.map) {
+      setTimeout(() => {
+        st.map.invalidateSize();
+        const S = cur();
+        const valid = (S && S.highlights || []).map((h, idx) => ({ h, idx })).filter(x => validCoords(x.h));
+        if (st.showAll && valid.length > 1) {
+          st.map.fitBounds(valid.map(x => [Number(x.h.lat), Number(x.h.lng)]), { padding: [46, 46], maxZoom: 13 });
+        } else if (valid.length) {
+          const target = valid[Math.max(0, Math.min(st.step, valid.length - 1))];
+          st.map.setView([Number(target.h.lat), Number(target.h.lng)], Math.max(st.map.getZoom(), 11));
+        }
+      }, 80);
+    }
+  }
+
   function switchTab(tab) {
+    closeMapFullscreen();
     activeTab = tab;
     ['overview', 'members', 'expenses', 'info'].forEach(t => {
       const pane = $('pane-' + t);
@@ -1729,6 +1765,12 @@
       return;
     }
 
+    const fsBtn = e.target.closest('[data-mfs]');
+    if (fsBtn) {
+      toggleMapFullscreen(fsBtn.dataset.mfs);
+      return;
+    }
+
     const mnavBtn = e.target.closest('[data-mnav]');
     if (mnavBtn) {
       const [key, act] = mnavBtn.dataset.mnav.split(':');
@@ -1968,6 +2010,12 @@
     XLSX.writeFile(wb, (S.trip || 'trip').replace(/[^\w\- ]+/g, '') + '.xlsx');
     showToast('Excel downloaded');
   };
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.body.classList.contains('fs-open')) {
+      closeMapFullscreen();
+    }
+  });
 
   window.addEventListener('online', () => {
     if (isAdminRoute && isAdmin && dirty) push(false);

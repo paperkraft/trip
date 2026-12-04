@@ -175,7 +175,13 @@
                 </div>
                 <button type="button" class="link-btn mob-hide-viewer" data-jump="info">All stops &rarr;</button>
               </div>
-              <div class="map-box" id="ovMap"></div>
+              <div class="map-wrap">
+                <div class="map-box" id="ovMap"></div>
+                <button type="button" class="map-fs-btn" data-mfs="ov" title="Fullscreen map" aria-label="Toggle fullscreen map">
+                  <svg class="fs-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                  <svg class="fs-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+                </button>
+              </div>
               <div class="map-legend" id="ovMapLegend" hidden>
                 <span class="leg-item"><i class="leg-road"></i>Road route</span>
                 <span class="leg-item"><i class="leg-train"></i>Train track</span>
@@ -336,7 +342,13 @@
             <span id="mapPickMsg">Tap anywhere on the map to set this location</span>
             <button type="button" class="sm-btn" id="mapPickCancel">Cancel</button>
           </div>
-          <div class="map-box map-box-lg" id="infoMap"></div>
+          <div class="map-wrap">
+            <div class="map-box map-box-lg" id="infoMap"></div>
+            <button type="button" class="map-fs-btn" data-mfs="info" title="Fullscreen map" aria-label="Toggle fullscreen map">
+              <svg class="fs-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+              <svg class="fs-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+            </button>
+          </div>
           <div class="map-legend" id="infoMapLegend" hidden>
             <span class="leg-item"><i class="leg-road"></i>Road route</span>
             <span class="leg-item"><i class="leg-train"></i>Train track</span>
