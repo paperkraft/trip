@@ -609,7 +609,7 @@
     ['BPL', 'NDLS'], ['SC', 'NGP'], ['NGP', 'HWH'], ['NGP', 'BZA'],
   ];
 
-  const ROAD_CACHE_KEY = 'sv-trips-road-cache-v1';
+  const ROAD_CACHE_KEY = 'sv-trips-road-cache-v2';
   const roadMemCache = new Map();
   const roadInflight = new Map();
   try {
@@ -698,11 +698,28 @@
     }
 
     const pts = [];
-    if (start.km > 2) pts.push(a);
-    chain.forEach(c => pts.push(RAIL_NODES[c].p));
-    if (end.km > 2) pts.push(b);
+    const viaNodes = [];
+    if (start.km > 20) {
+      pts.push(a);
+      pts.push(RAIL_NODES[chain[0]].p);
+      viaNodes.push(RAIL_NODES[chain[0]]);
+    } else {
+      pts.push(a);
+    }
 
-    const viaNodes = chain.slice(1, -1).map(c => RAIL_NODES[c]);
+    for (let i = 1; i < chain.length - 1; i++) {
+      pts.push(RAIL_NODES[chain[i]].p);
+      viaNodes.push(RAIL_NODES[chain[i]]);
+    }
+
+    if (end.km > 20) {
+      pts.push(RAIL_NODES[chain[chain.length - 1]].p);
+      pts.push(b);
+      if (chain.length > 1) viaNodes.push(RAIL_NODES[chain[chain.length - 1]]);
+    } else {
+      pts.push(b);
+    }
+
     return { pts, viaNodes };
   }
 
@@ -748,6 +765,8 @@
         const coords = j && j.routes && j.routes[0] && j.routes[0].geometry && j.routes[0].geometry.coordinates;
         if (Array.isArray(coords) && coords.length >= 2) {
           const latLngs = coords.map(c => [c[1], c[0]]);
+          if (haversineKm(a, latLngs[0]) > 0.005) latLngs.unshift(a);
+          if (haversineKm(b, latLngs[latLngs.length - 1]) > 0.005) latLngs.push(b);
           roadMemCache.set(k, latLngs);
           persistRoadCache();
           return latLngs;
@@ -907,6 +926,7 @@
     legs.forEach(leg => {
       const a = [Number(leg.from.lat), Number(leg.from.lng)];
       const b = [Number(leg.to.lat), Number(leg.to.lng)];
+      if (haversineKm(a, b) < 0.05) return;
       const label = `${leg.isReturn ? 'Return ' : ''}${leg.mode === 'train' ? '🚆 Train' : leg.mode === 'flight' ? '✈️ Flight' : '🚗 Road'}: ${leg.from.name || 'Stop'} → ${leg.to.name || 'Stop'}`;
 
       if (leg.mode === 'train') {
@@ -929,7 +949,7 @@
         drawPolylineArrows(st.routeLayer, pts, '#7c3aed');
       } else {
         const cached = roadMemCache.get(roadKey(a, b));
-        const pts = cached || [a, b];
+        const pts = cached ? [a, ...cached, b] : [a, b];
         L.polyline(pts, { color: '#2563eb', weight: 4, opacity: 0.85 })
           .bindTooltip(label, { sticky: true })
           .addTo(st.routeLayer);
@@ -985,9 +1005,12 @@
     const nextStop = valid[pos + 1] ? valid[pos + 1].h : null;
     const curName = curStop.name || curStop.place || `Stop ${pos + 1}`;
     if (nextStop) {
+      const sameSpot = haversineKm([Number(curStop.lat), Number(curStop.lng)], [Number(nextStop.lat), Number(nextStop.lng)]) < 0.5;
       const m = inferLegMode(curStop, nextStop);
-      const tag = m === 'train' ? '🚆 Train' : m === 'flight' ? '✈️ Flight' : '🚗 Road';
-      lbl.textContent = `${pos + 1}/${valid.length}: ${curName} → ${nextStop.name || nextStop.place || `Stop ${pos + 2}`} (${tag})`;
+      const tag = sameSpot ? 'Same stop' : (m === 'train' ? '🚆 Train' : m === 'flight' ? '✈️ Flight' : '🚗 Road');
+      lbl.textContent = sameSpot
+        ? `${pos + 1}/${valid.length}: ${curName} (Shared with #${pos + 2})`
+        : `${pos + 1}/${valid.length}: ${curName} → ${nextStop.name || nextStop.place || `Stop ${pos + 2}`} (${tag})`;
     } else {
       const rm = S ? inferReturnMode(S, valid) : null;
       lbl.textContent = rm
@@ -1016,6 +1039,21 @@
     renderHighlightStrip(key === 'ov' ? 'ovHighlightStrip' : 'infoHighlightStrip', S.highlights, key);
   }
 
+  function groupMapLocations(valid) {
+    const groups = [];
+    valid.forEach((item, stopPos) => {
+      const lat = Number(item.h.lat);
+      const lng = Number(item.h.lng);
+      const existing = groups.find(g => haversineKm([g.lat, g.lng], [lat, lng]) < 0.5);
+      if (existing) {
+        existing.visits.push({ ...item, stopPos });
+      } else {
+        groups.push({ lat, lng, visits: [{ ...item, stopPos }] });
+      }
+    });
+    return groups;
+  }
+
   function syncMap(key, elId, highlights) {
     const st = ensureMap(key, elId);
     if (!st) return;
@@ -1026,53 +1064,77 @@
     const valid = (highlights || []).map((h, idx) => ({ h, idx })).filter(x => validCoords(x.h));
     if (S) drawLegs(key, S, valid);
 
+    const groups = groupMapLocations(valid);
     const bounds = [];
-    valid.forEach(({ h, idx }, stopPos) => {
-      const lat = Number(h.lat);
-      const lng = Number(h.lng);
+
+    groups.forEach(group => {
+      const { lat, lng, visits } = group;
       bounds.push([lat, lng]);
-      const fb = initials(h.name || h.place || 'Stop');
+      const primary = visits.find(v => v.h.photo) || visits[0];
+      const h0 = primary.h;
+      const fb = initials(h0.name || h0.place || 'Stop');
+      const numLabel = visits.map(v => v.stopPos + 1).join(', ');
+
       const pinHtml = `<div class="map-pin">
         <div class="map-pin-frame">
-          ${h.photo ? `<img src="${esc(h.photo)}" alt="${esc(h.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` : ''}
-          <span class="map-pin-fb" style="${h.photo ? 'display:none' : 'display:flex'}">${esc(fb)}</span>
+          ${h0.photo ? `<img src="${esc(h0.photo)}" alt="${esc(h0.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` : ''}
+          <span class="map-pin-fb" style="${h0.photo ? 'display:none' : 'display:flex'}">${esc(fb)}</span>
         </div>
-        <span class="map-pin-num">${stopPos + 1}</span>
-        <span class="map-pin-lbl">${esc(h.name || h.place || 'Stop')}</span>
+        <span class="map-pin-num">${esc(numLabel)}</span>
+        <span class="map-pin-lbl">${esc(h0.name || h0.place || 'Stop')}</span>
       </div>`;
       const icon = L.divIcon({ className: '', html: pinHtml, iconSize: [0, 0], iconAnchor: [0, 0] });
       const marker = L.marker([lat, lng], { icon }).addTo(st.markerLayer);
-      const nextStop = valid[stopPos + 1] ? valid[stopPos + 1].h : null;
-      const retMode = !nextStop && S ? inferReturnMode(S, valid) : null;
-      let nextLine = '';
-      if (nextStop) {
-        const m = inferLegMode(h, nextStop);
-        const tag = m === 'train' ? '🚆 Train' : m === 'flight' ? '✈️ Flight' : '🚗 Road';
-        nextLine = `<small style="color:#2563eb;font-weight:700;margin-top:5px">${tag} &rarr; ${esc(nextStop.name || nextStop.place)}</small>`;
-      } else if (retMode) {
-        const tag = retMode === 'train' ? '🚆 Return Train' : '🚗 Return Road';
-        nextLine = `<small style="color:#0f172a;font-weight:700;margin-top:5px">${tag} &rarr; ${esc(valid[0].h.name || 'Home')}</small>`;
-      }
+
+      const visitRows = visits
+        .map(v => {
+          const nextStop = valid[v.stopPos + 1] ? valid[v.stopPos + 1].h : null;
+          const retMode = !nextStop && S ? inferReturnMode(S, valid) : null;
+          if (nextStop) {
+            const sameNext = haversineKm([lat, lng], [Number(nextStop.lat), Number(nextStop.lng)]) < 0.5;
+            if (sameNext) {
+              return `<small style="color:#64748b;font-weight:700">Stop #${v.stopPos + 1} (same station)</small>`;
+            }
+            const m = inferLegMode(v.h, nextStop);
+            const tag = m === 'train' ? '🚆 Train' : m === 'flight' ? '✈️ Flight' : '🚗 Road';
+            return `<small style="color:#2563eb;font-weight:700">#${v.stopPos + 1}: ${tag} &rarr; ${esc(nextStop.name || nextStop.place)}</small>`;
+          }
+          if (retMode) {
+            const tag = retMode === 'train' ? '🚆 Return Train' : '🚗 Return Road';
+            return `<small style="color:#0f172a;font-weight:700">#${v.stopPos + 1}: ${tag} &rarr; ${esc(valid[0].h.name || 'Home')}</small>`;
+          }
+          return `<small style="color:#64748b;font-weight:700">#${v.stopPos + 1}: Final stop</small>`;
+        })
+        .join('');
+
+      const noteText = visits.map(v => v.h.note).filter(Boolean).join(' · ');
       const popHtml = `<div class="map-popup">
-        ${h.photo ? `<img src="${esc(h.photo)}" alt="${esc(h.name)}" onerror="this.style.display='none'">` : ''}
-        <strong>${stopPos + 1}. ${esc(h.name || 'Highlight')}</strong>
-        ${h.place ? `<small>${esc(h.place)}</small>` : ''}
-        ${h.note ? `<p>${esc(h.note)}</p>` : ''}
-        ${nextLine}
+        ${h0.photo ? `<img src="${esc(h0.photo)}" alt="${esc(h0.name)}" onerror="this.style.display='none'">` : ''}
+        <strong>${esc(numLabel)}. ${esc(h0.name || 'Highlight')}</strong>
+        ${h0.place ? `<small>${esc(h0.place)}</small>` : ''}
+        ${noteText ? `<p>${esc(noteText)}</p>` : ''}
+        <div class="map-pop-visits">${visitRows}</div>
       </div>`;
+
       marker.bindPopup(popHtml, {
         offset: [0, -38],
-        maxWidth: 210,
+        maxWidth: 220,
         autoPanPaddingTopLeft: [16, 16],
         autoPanPaddingBottomRight: [16, 16],
       });
       marker.on('click', () => {
         st.showAll = false;
-        st.step = stopPos;
+        const curVisitIdx = visits.findIndex(v => v.stopPos === st.step);
+        const picked = visits.length > 1 && curVisitIdx >= 0
+          ? visits[(curVisitIdx + 1) % visits.length]
+          : visits[0];
+        st.step = picked.stopPos;
         updateMapNav(key, highlights);
         renderHighlightStrip(key === 'ov' ? 'ovHighlightStrip' : 'infoHighlightStrip', highlights, key);
       });
-      st.markers[idx] = marker;
+      visits.forEach(v => {
+        st.markers[v.idx] = marker;
+      });
     });
 
     if (st.step >= valid.length) st.step = 0;
@@ -1156,6 +1218,7 @@
               <button type="button" class="sm-btn" data-hfind="${idx}">Find on map</button>
               <button type="button" class="sm-btn" data-hpick="${idx}">Pick on map</button>
               <button type="button" class="sm-btn" data-hup="${idx}">Upload photo</button>
+              ${S.highlights.length > 1 ? `<select class="sm-sel" data-hcopy="${idx}" aria-label="Copy location from stop"><option value="">Same place as…</option>${S.highlights.map((other, oi) => oi === idx ? '' : `<option value="${oi}">#${oi + 1} ${esc(other.name || other.place || 'Stop')}</option>`).join('')}</select>` : ''}
               <input type="file" accept="image/*" data-hfile="${idx}" hidden>
             </div>
           </div>
@@ -1727,6 +1790,24 @@
   document.addEventListener('change', async e => {
     if (e.target.matches('select[data-t], select[data-h]')) {
       handleFieldChange(e.target);
+      return;
+    }
+    if (e.target.matches('select[data-hcopy]')) {
+      const idx = Number(e.target.dataset.hcopy);
+      const srcIdx = Number(e.target.value);
+      const S = cur();
+      if (S && S.highlights[idx] && S.highlights[srcIdx]) {
+        const src = S.highlights[srcIdx];
+        S.highlights[idx].name = src.name;
+        S.highlights[idx].place = src.place;
+        S.highlights[idx].lat = src.lat;
+        S.highlights[idx].lng = src.lng;
+        S.highlights[idx].photo = src.photo;
+        S.highlights[idx].note = src.note;
+        rows(true);
+        showToast(`Copied Stop #${srcIdx + 1}`);
+      }
+      e.target.value = '';
       return;
     }
     if (e.target.matches('input[data-hfile]') && e.target.files && e.target.files[0]) {

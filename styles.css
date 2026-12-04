@@ -781,9 +781,11 @@ body.fs-open .bottom-nav {
   position: absolute;
   top: -4px;
   left: -4px;
-  width: 20px;
+  min-width: 20px;
+  width: auto;
   height: 20px;
-  border-radius: 50%;
+  padding: 0 5px;
+  border-radius: 999px;
   background: var(--blue);
   color: #fff;
   font-size: 11px;
@@ -792,8 +794,26 @@ body.fs-open .bottom-nav {
   display: flex;
   align-items: center;
   justify-content: center;
+  white-space: nowrap;
   box-shadow: 0 2px 6px rgba(15, 23, 42, .25);
   z-index: 2;
+}
+
+.map-pop-visits {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--line);
+}
+
+.sm-sel {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+  width: auto;
+  max-width: 190px;
 }
 
 .map-dir-arrow {
