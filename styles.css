@@ -854,8 +854,11 @@ textarea {
 }
 
 .hl-return-bar {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
   margin-top: 12px;
-  max-width: 280px;
+  max-width: 640px;
 }
 
 .map-popup strong {
@@ -1608,6 +1611,7 @@ dialog::backdrop {
   .settings-grid,
   .ticket-edit-grid,
   .hl-edit-grid,
+  .hl-return-bar,
   .modal-row {
     grid-template-columns: 1fr;
   }

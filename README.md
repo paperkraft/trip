@@ -9,6 +9,7 @@ Static page (`index.html`, `styles.css`, `app.js`) + one serverless function (`a
 1. Push this folder to GitHub and import it in Vercel (framework preset: Other).
 2. In the project: Storage (or Marketplace) > Upstash Redis > Create (free plan) > connect to this project. This adds the database env vars automatically.
 3. Settings > Environment Variables: add `EDIT_PIN` (secret PIN for Vishal Sannake). **Required** to unlock `/admin`.
-4. Redeploy.
+4. Optional: add `MAPBOX_TOKEN` (Mapbox `pk.*` public token) to use Mapbox Light (`mapbox/light-v11`) map tiles; otherwise CartoDB Positron Light is used automatically.
+5. Redeploy.
 
 Excel export includes live spreadsheet formulas for totals, pending amounts, balance, and refund per member.

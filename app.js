@@ -120,23 +120,24 @@
   });
 
   function normalizeStore(raw, allowEmpty = false) {
+    const mapboxToken = raw && typeof raw.mapboxToken === 'string' ? raw.mapboxToken : '';
     if (raw && Array.isArray(raw.trips)) {
       if (raw.trips.length === 0 && allowEmpty) {
-        return { activeId: null, trips: [] };
+        return { activeId: null, trips: [], mapboxToken };
       }
       if (raw.trips.length > 0) {
         const trips = raw.trips.map((t, idx) => cloneTrip(t, t.id || `trip-${idx + 1}`));
         const activeId = trips.some(t => t.id === raw.activeId) ? raw.activeId : trips[0].id;
-        return { activeId, trips };
+        return { activeId, trips, mapboxToken };
       }
     }
     if (raw && Array.isArray(raw.members)) {
       const first = cloneTrip(raw, 'trip-initial');
-      return { activeId: first.id, trips: [first] };
+      return { activeId: first.id, trips: [first], mapboxToken };
     }
-    if (allowEmpty) return { activeId: null, trips: [] };
+    if (allowEmpty) return { activeId: null, trips: [], mapboxToken };
     const first = cloneTrip(SAMPLE, 'trip-initial');
-    return { activeId: first.id, trips: [first] };
+    return { activeId: first.id, trips: [first], mapboxToken };
   }
 
   let rawLocal = null;
@@ -202,9 +203,10 @@
   let activeTab = 'overview';
   let ticketFilter = 'all';
   let pickingHighlightIdx = null;
+  let serverMapboxToken = '';
   const mapState = {
-    ov: { map: null, routeLayer: null, markerLayer: null, markers: [], step: 0, showAll: false, token: 0 },
-    info: { map: null, routeLayer: null, markerLayer: null, markers: [], step: 0, showAll: false, token: 0 },
+    ov: { map: null, tileLayer: null, tileKey: '', routeLayer: null, markerLayer: null, markers: [], step: 0, showAll: false, token: 0 },
+    info: { map: null, tileLayer: null, tileKey: '', routeLayer: null, markerLayer: null, markers: [], step: 0, showAll: false, token: 0 },
   };
   let PIN = isAdminRoute ? (localStorage.getItem('trip-pin') || '') : '';
 
@@ -335,6 +337,7 @@
     $('troute').value = S.route || '';
     $('tnotes').value = S.notes || '';
     $('tripReturnMode').value = S.returnMode || 'auto';
+    if ($('mapboxTokenInput')) $('mapboxTokenInput').value = STORE.mapboxToken || '';
   }
 
   const save = (markDirty = true) => {
@@ -394,11 +397,13 @@
         updateAuthUi();
         setSt(j.error ? 'DB error: ' + j.error : 'Database unreachable', 'bad');
         syncSettingsInputs();
+        refreshAllMapTiles();
         rows(false);
         return;
       }
       V = j.v || 0;
       authConfigured = j.authConfigured !== false;
+      serverMapboxToken = String(j.mapboxToken || '');
       isAdmin = isAdminRoute && Boolean(j.isAdmin);
       if (!isAdmin && PIN) {
         PIN = '';
@@ -423,12 +428,14 @@
         conflict = false;
         ready = true;
         syncSettingsInputs();
+        refreshAllMapTiles();
         rows(false);
         setSt(isAdmin ? 'Saved' : '', isAdmin ? 'ok' : '');
       } else {
         ready = true;
         needsSeed = true;
         syncSettingsInputs();
+        refreshAllMapTiles();
         rows(false);
         if (isAdmin) {
           dirty = true;
@@ -717,6 +724,53 @@
     return p;
   }
 
+  function getActiveMapboxToken() {
+    return String(STORE.mapboxToken || serverMapboxToken || '').trim();
+  }
+
+  function setCartoLightTiles(st) {
+    if (!st.map || st.tileKey === 'carto-light') return;
+    if (st.tileLayer) st.map.removeLayer(st.tileLayer);
+    st.tileKey = 'carto-light';
+    st.tileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd',
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      maxZoom: 19,
+    }).addTo(st.map);
+  }
+
+  function applyBaseTiles(st) {
+    if (!st || !st.map) return;
+    const tok = getActiveMapboxToken();
+    const desiredKey = tok ? 'mapbox:' + tok : 'carto-light';
+    if (st.tileKey === desiredKey && st.tileLayer) return;
+    if (!tok) {
+      setCartoLightTiles(st);
+      return;
+    }
+    if (st.tileLayer) st.map.removeLayer(st.tileLayer);
+    st.tileKey = desiredKey;
+    const mbLayer = L.tileLayer(
+      `https://api.mapbox.com/styles/v1/mapbox/light-v11/tiles/{z}/{x}/{y}?access_token=${encodeURIComponent(tok)}`,
+      {
+        tileSize: 512,
+        zoomOffset: -1,
+        maxZoom: 18,
+        attribution: '&copy; Mapbox &copy; OpenStreetMap',
+      }
+    );
+    mbLayer.once('tileerror', () => {
+      if (st.tileLayer === mbLayer) setCartoLightTiles(st);
+    });
+    st.tileLayer = mbLayer.addTo(st.map);
+  }
+
+  function refreshAllMapTiles() {
+    ['ov', 'info'].forEach(k => {
+      if (mapState[k] && mapState[k].map) applyBaseTiles(mapState[k]);
+    });
+  }
+
   function ensureMap(key, elId) {
     if (typeof L === 'undefined') return null;
     const st = mapState[key];
@@ -724,10 +778,7 @@
     if (!el) return null;
     if (!st.map) {
       st.map = L.map(el, { zoomControl: true, scrollWheelZoom: false }).setView([18.5, 78.9], 5);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap',
-        maxZoom: 18,
-      }).addTo(st.map);
+      applyBaseTiles(st);
       st.routeLayer = L.layerGroup().addTo(st.map);
       st.markerLayer = L.layerGroup().addTo(st.map);
       if (key === 'info') {
@@ -1575,6 +1626,12 @@
     if (!(isAdminRoute && isAdmin)) return;
     cur().returnMode = e.target.value;
     renderHighlights(cur(), true);
+    save(true);
+  };
+  $('mapboxTokenInput').oninput = e => {
+    if (!(isAdminRoute && isAdmin)) return;
+    STORE.mapboxToken = e.target.value.trim();
+    refreshAllMapTiles();
     save(true);
   };
 

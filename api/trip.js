@@ -80,6 +80,7 @@ module.exports = async (req, res) => {
         authConfigured: Boolean(pin),
         isAdmin,
         owner: 'Vishal Sannake',
+        mapboxToken: process.env.MAPBOX_TOKEN || '',
       });
     }
 
