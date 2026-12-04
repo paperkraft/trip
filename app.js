@@ -115,6 +115,7 @@
           photo: h.photo || '',
           note: h.note || '',
           travelMode: h.travelMode || 'auto',
+          sameGroup: h.sameGroup || '',
         }))
       : [],
   });
@@ -911,6 +912,7 @@
           if (!h) return;
           h.lat = +ev.latlng.lat.toFixed(5);
           h.lng = +ev.latlng.lng.toFixed(5);
+          h.sameGroup = '';
           const pickedName = h.name || h.place || 'Location';
           setPickMode(null);
           rows(true);
@@ -1006,7 +1008,7 @@
     legs.forEach(leg => {
       const a = [Number(leg.from.lat), Number(leg.from.lng)];
       const b = [Number(leg.to.lat), Number(leg.to.lng)];
-      if (haversineKm(a, b) < 0.05) return;
+      if (sameHighlightPlace(leg.from, leg.to) || haversineKm(a, b) < 0.005) return;
       const label = `${leg.isReturn ? 'Return ' : ''}${leg.mode === 'train' ? '🚆 Train' : leg.mode === 'flight' ? '✈️ Flight' : '🚗 Road'}: ${leg.from.name || 'Stop'} → ${leg.to.name || 'Stop'}`;
 
       if (leg.mode === 'train') {
@@ -1130,7 +1132,7 @@
     const nextStop = valid[pos + 1] ? valid[pos + 1].h : null;
     const curName = curStop.name || curStop.place || `Stop ${pos + 1}`;
     if (nextStop) {
-      const sameSpot = haversineKm([Number(curStop.lat), Number(curStop.lng)], [Number(nextStop.lat), Number(nextStop.lng)]) < 0.5;
+      const sameSpot = sameHighlightPlace(curStop, nextStop);
       const m = inferLegMode(curStop, nextStop);
       const tag = sameSpot ? 'Same stop' : (m === 'train' ? '🚆 Train' : m === 'flight' ? '✈️ Flight' : '🚗 Road');
       lbl.textContent = sameSpot
@@ -1164,12 +1166,29 @@
     renderHighlightStrip(key === 'ov' ? 'ovHighlightStrip' : 'infoHighlightStrip', S.highlights, key);
   }
 
+  function sameHighlightPlace(a, b) {
+    if (!a || !b) return false;
+    const lat1 = Number(a.lat);
+    const lng1 = Number(a.lng);
+    const lat2 = Number(b.lat);
+    const lng2 = Number(b.lng);
+    if (!Number.isFinite(lat1) || !Number.isFinite(lng1) || !Number.isFinite(lat2) || !Number.isFinite(lng2)) return false;
+    // Only merge identical coordinates (< ~1m tolerance); never auto-merge nearby different places
+    const exactCoords = Math.abs(lat1 - lat2) < 1e-5 && Math.abs(lng1 - lng2) < 1e-5;
+    if (!exactCoords) return false;
+    if (a.sameGroup && b.sameGroup && a.sameGroup === b.sameGroup) return true;
+    // Preserve merges for existing saved stops created via "Same place as..."
+    const n1 = String(a.name || '').trim().toLowerCase();
+    const n2 = String(b.name || '').trim().toLowerCase();
+    return Boolean(n1 && n1 === n2);
+  }
+
   function groupMapLocations(valid) {
     const groups = [];
     valid.forEach((item, stopPos) => {
       const lat = Number(item.h.lat);
       const lng = Number(item.h.lng);
-      const existing = groups.find(g => haversineKm([g.lat, g.lng], [lat, lng]) < 0.5);
+      const existing = groups.find(g => g.visits.some(v => sameHighlightPlace(v.h, item.h)));
       if (existing) {
         existing.visits.push({ ...item, stopPos });
       } else {
@@ -1216,7 +1235,7 @@
           const nextStop = valid[v.stopPos + 1] ? valid[v.stopPos + 1].h : null;
           const retMode = !nextStop && S ? inferReturnMode(S, valid) : null;
           if (nextStop) {
-            const sameNext = haversineKm([lat, lng], [Number(nextStop.lat), Number(nextStop.lng)]) < 0.5;
+            const sameNext = sameHighlightPlace(v.h, nextStop);
             if (sameNext) {
               return `<small style="color:#64748b;font-weight:700">Stop #${v.stopPos + 1} (same station)</small>`;
             }
@@ -1319,11 +1338,14 @@
     box.innerHTML = S.highlights
       .map((h, idx) => {
         const fb = initials(h.name || h.place || 'Stop');
+        const sameNums = S.highlights
+          .map((other, oi) => (oi !== idx && sameHighlightPlace(h, other) ? `#${oi + 1}` : ''))
+          .filter(Boolean);
         const isFirst = idx === 0;
         const isLast = idx === S.highlights.length - 1;
         return `<div class="hl-edit-card">
           <div class="hl-edit-head">
-            <span class="badge blue">Stop #${idx + 1}</span>
+            <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="badge blue">Stop #${idx + 1}</span>${sameNums.length ? `<span class="badge">Same place as ${sameNums.join(', ')}</span>` : ''}</span>
             <div class="hl-order-acts">
               <button type="button" class="sm-btn" data-hmove="${idx}:-1" title="Move up"${isFirst ? ' disabled' : ''}>&uarr;</button>
               <button type="button" class="sm-btn" data-hmove="${idx}:1" title="Move down"${isLast ? ' disabled' : ''}>&darr;</button>
@@ -1405,6 +1427,7 @@
       }
       h.lat = +Number(list[0].lat).toFixed(5);
       h.lng = +Number(list[0].lon).toFixed(5);
+      h.sameGroup = '';
       rows(true);
       showToast('Location pinned on map');
     } catch (e) {
@@ -1895,6 +1918,9 @@
     if (t.dataset.h != null) {
       const idx = t.dataset.h;
       S.highlights[idx][k] = t.value;
+      if (k === 'lat' || k === 'lng') {
+        S.highlights[idx].sameGroup = '';
+      }
       if (k === 'photo' || k === 'name' || k === 'place') {
         const card = t.closest('.hl-edit-card');
         const thumb = card && card.querySelector('.hl-thumb');
@@ -1923,14 +1949,16 @@
       const S = cur();
       if (S && S.highlights[idx] && S.highlights[srcIdx]) {
         const src = S.highlights[srcIdx];
+        if (!src.sameGroup) src.sameGroup = 'sg-' + Date.now().toString(36) + '-' + srcIdx;
         S.highlights[idx].name = src.name;
         S.highlights[idx].place = src.place;
         S.highlights[idx].lat = src.lat;
         S.highlights[idx].lng = src.lng;
         S.highlights[idx].photo = src.photo;
         S.highlights[idx].note = src.note;
+        S.highlights[idx].sameGroup = src.sameGroup;
         rows(true);
-        showToast(`Copied Stop #${srcIdx + 1}`);
+        showToast(`Merged as same place as #${srcIdx + 1}`);
       }
       e.target.value = '';
       return;
@@ -2079,7 +2107,7 @@
   $('addh').onclick = () => {
     if (!(isAdminRoute && isAdmin)) return;
     const S = cur();
-    S.highlights.push({ id: 'hl-' + Date.now().toString(36), name: '', place: '', lat: '', lng: '', photo: '', note: '', travelMode: 'auto' });
+    S.highlights.push({ id: 'hl-' + Date.now().toString(36), name: '', place: '', lat: '', lng: '', photo: '', note: '', travelMode: 'auto', sameGroup: '' });
     rows(true);
   };
   $('mapPickCancel').onclick = () => setPickMode(null);
